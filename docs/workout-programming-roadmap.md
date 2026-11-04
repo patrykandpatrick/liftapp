@@ -3,42 +3,95 @@
 ## Status
 
 **Every phase has shipped.** The loop is closed: classified exercises, estimation math, volume
-per muscle both logged and planned, prescription authored in the plan and shown during the
-workout, mesocycles with deloads, and load suggestions with their reasons.
+per muscle both logged and planned, prescription authored in the plan per set and shown during the
+workout, mesocycles with deloads, load suggestions with their reasons, and a set ramp the user
+chooses, slowed for the lifts that cost most to recover from.
 
 | Phase | State |
 | --- | --- |
-| 2 — Classification, progression metadata, shoulder split | **Done**, `ec711df0`, schema 14 |
+| 2 — Classification, progression metadata, shoulder split | **Done**, `538c0069`, schema 14 |
 | 3 — Estimation math | **Done**, `ed1476b5`, no schema |
-| 4 — Weekly volume per muscle (actual) | **Done**, no schema |
-| 5a — Data model swap | **Done**, schema 15 |
-| 5b — Authoring and generation | **Done**, no schema |
-| 5c — Show the target during the workout | **Done**, schema 16 |
-| 6 — Mesocycle, deloads, planned volume | **Done**, no schema |
-| 7 — Autoregulation and stalls | **Done**, no schema |
+| 4 — Weekly volume per muscle (actual) | **Done**, `972f2dc6`, no schema |
+| 5a — Data model swap | **Done**, `8d812eae`, schema 15 |
+| 5b — Authoring and generation | **Done**, `a5bbfe47` and `e24df891`, no schema |
+| 5c — Show the target during the workout | **Done**, `957d1561`, schema 16 |
+| 6 — Mesocycle, deloads, planned volume | **Done**, `6b485429` and `cabbb2b6`, no schema |
+| 7 — Autoregulation and stalls | **Done**, `3d188c36`, no schema |
+| The load suggestion on screen | **Done**, `5bd1c573`, no schema |
+| Per-set targets, and a load as a share of 1RM | **Done**, `d4a2ded9`, no schema |
+| Fatigue cost and a chosen set ramp | **Done**, `2c7426a9`, schema 17 |
 
-Each shipped phase keeps its section below, with what actually happened recorded at the top of it.
-The plan is left as written underneath: where the two disagree, the note is what is true.
+Each shipped phase keeps its section below, with what actually happened recorded at the top of it
+and the follow-up fixes named there. The plan is left as written underneath: where the two
+disagree, the note is what is true.
 
 ## Still open
 
-Every phase shipped, and of what did not, one thing is left: **per-exercise fatigue cost was never
-built.** Part 5 item 7, deferred from the start: a three-level hint would stop the app suggesting
-five sets of fifteen deadlifts, but it cannot be derived from muscle lists and needs 101 judgement
-calls for something that only ever changed a warning. The only item on the list nothing exists for.
+Everything Part 5 of the reference asks for exists. What is left is finishing, in rough order of
+what a user would notice first:
 
-Closed since this section was written, each recorded in its phase note: the load suggestion is
-shown in the workout, a load can be authored as a percentage of one-rep max per set, planned volume
-shows on muscles with nothing logged, and the last two seeded exercises crediting an assistant with
-a whole set were re-tiered.
+1. **None of the screens built since Phase 7 has been seen on a device.** The load suggestion in
+   the target card, the per-set targets editor and its percentage field, the planned-but-untrained
+   rows on the volume screen, the configurator's starting sets, set growth and warnings, and the
+   recovery-cost picker are covered by unit tests and a debug build and nothing else. The one
+   device tried hit item 2 first.
+
+2. **A development database from before the routine-item rework crashes on upgrade.**
+   `Migration1To12` assumes a version 1 database already has the version 12 shape, which holds for
+   development installs from just before the version was raised and not for older ones. An install
+   still holding `exercise_with_routine`, `workout_with_exercise` and `goal` reaches
+   `Migration14To15` and fails on `no such table: exercise_with_routine_item`. Only the `.dev` build
+   can hold such a database — the published app upgrades from version 11 — but it stops that build
+   opening at all. One decision, three ways out: clear the install's data, migrate the older shape
+   properly, or detect it and recreate the database.
+
+3. **Targets edited by hand are never checked.** The volume and heavy-day warnings run in the
+   configurator, against what the generator would write. The targets editor can take a muscle to
+   forty sets a week, or stack a day with high-cost lifts, and say nothing. The same fold over a
+   cycle's stored targets would warn there too.
+
+4. **The configurator does not remember what a plan was generated with.** Reopening it — to move
+   the start date, say — shows the defaults for intent, starting RIR, deload length, starting sets
+   and sets added rather than the plan's own. With gap-filling, a day added since is then
+   prescribed from those defaults, and the warnings describe the defaults rather than the plan.
+   `ActivePlan` keeps the start date, cycle count and deload length, and the configurator reads
+   none of them. Storing the rest there costs no migration, being DataStore JSON, though
+   `LegacySharedPreferencesMigrationTest` asserts that JSON exactly.
+
+5. **Too little volume is not warned about.** The configurator names a muscle that reaches 20 sets
+   a week, but not one the plan leaves below maintenance at its heaviest. The volume screen shows
+   such a muscle once the plan is running; the configurator, where the fix is cheapest, does not.
+
+6. **The ten-percent guard can be overshot by rounding.** The cap applies before the load is
+   snapped to the equipment's step, so a capped load can round up past a tenth by up to half a
+   step: off 104 kg the cap allows 114.4 kg, which snaps to 115 kg, 10.6% up. Rounding a capped
+   load towards the last one would close it.
+
+7. **The configurator's check reads the whole plan when there are no deloads.** A plan with blocks
+   is checked through its first, since the rest repeat it; one without is generated in full on
+   every keystroke. Nothing at an ordinary length notices, but a plan of hundreds of cycles would.
+
+### Accepted, and recorded where they were decided
+
+- Taking the stall ladder's deload resets it, so a lifter who climbs back to the same plateau is
+  asked about effort again ([Phase 7](#phase-7--autoregulation-and-stalls)).
+- The exercise a stall says to cut volume from is looked for in the same workout only.
+- A percentage of one-rep max overrides the progression policy and is not capped, and a bodyweight
+  lift is never offered one.
+- The generator never writes a percentage: a load is authored, or suggested from history.
+- The set ramp is per exercise and cannot see two exercises sharing a muscle. The configurator
+  warns where that adds up, rather than the generator moving sets between exercises.
+- A set added during a workout has no target.
+- Ten high-cost sets in a session is a judgement call rather than a landmark, which is why it only
+  warns.
 
 ## Context
 
 [workout-programming.md](workout-programming.md) is the reference for how LiftApp should prescribe
 work. Its Part 5 lists eight gaps "in rough dependency order"; **items 1, 5 and 8 have shipped**, in
-`716e0ce6` and `ec711df0`. This roadmap covers everything left: the math in Part 4 (shipped as
-Phase 3, and not itself a Part 5 item), the progression mechanics in Part 3, and items 2, 3, 4, 6
-and 7.
+`716e0ce6` (on `main`) and `538c0069`. This roadmap covers everything left: the math in Part 4
+(shipped as Phase 3, and not itself a Part 5 item), the progression mechanics in Part 3, and items
+2, 3, 4, 6 and 7.
 
 One decision reshapes the rest. The reference assumes `Goal` stays where it is and grows fields.
 Instead, **prescription moves into the plan**: exercises stop carrying goals, and targets are
@@ -59,14 +112,16 @@ the same meaningless `8–12 reps × 3 sets`.
 | Materialisation | Generate and store every target at plan creation; identity as columns, the per-set list as one JSON payload |
 | Training intent | A plan-generation parameter, not a column on `Routine` |
 
-**Deferred:** per-exercise fatigue cost (item 7). It only ever changed a warning, and needs 101
-genuine judgement calls. It can be added later as one more column in the same shape as Phase 2.
+**Deferred, then built:** per-exercise fatigue cost (item 7). It was deferred as needing 101
+judgement calls for a warning; it was built once the set ramp gave it something to decide, and the
+role supplied a default that left seventeen calls to make. See
+[Fatigue cost and a chosen set ramp](#fatigue-cost-and-a-chosen-set-ramp).
 
 ---
 
 ## Phase 2 — Exercise classification, progression metadata, and the shoulder split
 
-> **Shipped** in `ec711df0` as schema 14, as planned. All 101 seeded exercises were classified by
+> **Shipped** in `538c0069` as schema 14, as planned. All 101 seeded exercises were classified by
 > hand — 13 primary compounds, 38 secondary, 39 isolation, null for the eleven `Cardio` and `Time`
 > entries. The split also added `Obliques` and `Serratus`, which the plan below does not mention,
 > and corrected two mis-annotations beyond the `Shrugs` one anticipated here: the two cable hip
@@ -296,8 +351,9 @@ details chart still render.
 
 ## Phase 4 — Weekly volume per muscle (actual)
 
-> **Shipped**, no schema. Eight things worth carrying forward; the sixth and seventh move it off
-> the dashboard the plan below puts it on:
+> **Shipped** in `972f2dc6`, with the body-weight fix in `8d4ea012` and the re-tier in `e1027b4d`,
+> no schema. Eight things worth carrying forward; the sixth and seventh move it off the dashboard
+> the plan below puts it on:
 >
 > - **The accumulator is `MuscleVolume` in `:domain`**, not a `Map<Muscle, Double>` on the
 >   statistics. Phase 6 has to fold planned volume the same way for the two to be comparable, and a
@@ -313,8 +369,8 @@ details chart still render.
 >   top tier, where a main muscle takes a whole set: twelve sets of bench credited the triceps
 >   twelve rather than six. Nine were re-tiered — every bench variant and both chin-ups — and twelve
 >   were left because a squat, a deadlift, a dip, a row and a muscle-up genuinely share the work.
->   Two were neither, `DeclinePushUps` and `IsometricWipers`, and were later re-tiered the same way
->   as the bench variants — before release, so the `Migration13To14` replay carries them.
+>   Two were neither, `DeclinePushUps` and `IsometricWipers`, and were re-tiered the same way as
+>   the bench variants in `d4a2ded9` — before release, so the `Migration13To14` replay carries them.
 > - **Cardio is excluded from the set count.** The landmarks count working sets of resistance
 >   training; a five-kilometre run is not one set of quadriceps, and counting it as one would put
 >   every runner over the ceiling on the legs. `Time` exercises are counted — a plank is a set.
@@ -364,6 +420,12 @@ details chart still render.
 >
 > Beyond the plan: `TotalVolumeExerciseSetSummaryMapper` had no test and now has one.
 >
+> **Two follow-ups.** The screen first listed only the muscles that were worked; `87bbfe35` names
+> the rest beneath the rows, since a muscle at zero is the finding a lifter acts on. And the
+> dedicated screen folded every set on the main thread, again on every database change and every
+> minute the date ticked; `0bd39984` moved the fold onto the default dispatcher the dashboard
+> already used.
+>
 > **The bands do not use the theme's semantic colors.** Read in band order, grey / yellow / green /
 > red reverses direction around the color wheel twice, so a gradient between them crosses the middle
 > of the wheel where there is no color left, and the crossfades come out olive and brown. The scale
@@ -412,9 +474,9 @@ reaching for Vico.
 
 ## Phase 5 — Prescription moves into the plan
 
-> **5a landed, schema 15.** `SetTarget` and `ExerciseTarget` in `:domain`, an `exercise_target`
-> table keyed by `(plan, cycle, day, exercise)` with the per-set list as JSON, and `Goal` — both
-> domain types minus `Workout.Goal`, the `goal` table, `exercise.exercise_goal`, and
+> **5a landed in `8d812eae`, schema 15.** `SetTarget` and `ExerciseTarget` in `:domain`, an
+> `exercise_target` table keyed by `(plan, cycle, day, exercise)` with the per-set list as JSON, and
+> `Goal` — both domain types minus `Workout.Goal`, the `goal` table, `exercise.exercise_goal`, and
 > `:feature:exercisegoal` — gone. The routine screen no longer shows a prescription, which is the
 > one visible change 5a makes.
 >
@@ -482,21 +544,23 @@ list; `UpsertGoalSetsUseCase` (the ±1 set buttons in the workout) must edit the
 
 ### 5b — Authoring and generation
 
-> **Landed in two parts; this note covers both.** `TrainingIntent`, `TargetPrescriptions` — the Part 2
-> tables as one lookup, read by both the generator and the out-of-plan defaults so the two cannot
-> disagree — and `TargetGenerator`, which writes one target per (cycle, day, exercise). Activation
-> runs it: `SetActivePlanUseCase` now takes `GenerationParameters` and re-authors the whole plan,
-> and `PlanConfiguratorScreen` grew the intent picker and the starting-RIR input. 23 unit tests.
+> **Landed in two parts, `a5bbfe47` and `e24df891`; this note covers both.** `TrainingIntent`,
+> `TargetPrescriptions` — the Part 2 tables as one lookup, read by both the generator and the
+> out-of-plan defaults so the two cannot disagree — and `TargetGenerator`, which writes one target
+> per (cycle, day, exercise). Activation runs it: `SetActivePlanUseCase` now takes
+> `GenerationParameters` and re-authors the whole plan, and `PlanConfiguratorScreen` grew the intent
+> picker and the starting-RIR input. 23 unit tests.
 >
 > Two ramps, per Phase 6's note that both are generator defaults rather than new data. **RIR** goes
 > evenly from the declared start down to the floor of the role's band, so four cycles from 3 read
 > 3, 2, 2, 1; a start already at or below the floor is left alone rather than raised to give the
-> ramp somewhere to fall from. **Set count** climbs linearly to roughly double by the last cycle.
+> ramp somewhere to fall from. **Set count** climbed linearly to roughly double by the last cycle;
+> it now climbs by what the user chooses, see
+> [Fatigue cost and a chosen set ramp](#fatigue-cost-and-a-chosen-set-ramp).
 >
 > The volume ramp is the one place the translation is lossy. The reference states MEV → MRV *per
-> muscle*; the generator applies it per exercise. Doubling every exercise does double each muscle,
-> so the shape survives — what it cannot do is notice that two exercises share one. Phase 6's fold
-> over planned volume is what would.
+> muscle*; the generator applies it per exercise, so it cannot notice two exercises sharing one.
+> The volume check in the configurator is what does.
 >
 > **The editor** is `PlanTargetsScreen`, keyed by (plan, cycle, day) and reached from a Targets
 > button on every day of `ActivePlanScreen` — every day, not just today's, because authoring per
@@ -505,11 +569,20 @@ list; `UpsertGoalSetsUseCase` (the ±1 set buttons in the workout) must edit the
 > and the rest time.
 >
 > **It edits a set, or every set at once.** It first edited the exercise only, levelling any
-> difference between its sets on save. It now has a row of set chips: All sets edits every set,
-> changing only the field touched, so levelling the reps leaves ramped loads alone; a numbered set
-> edits that one. The set count and the rest stay the exercise's. Lowering the count hides sets
-> rather than dropping them, because a count typed digit by digit — from 3 to 12 through 1 — would
-> otherwise destroy every set it passed.
+> difference between its sets on save. Since `d4a2ded9` it has a row of set chips: All sets edits
+> every set, changing only the field touched, so levelling the reps leaves ramped loads alone; a
+> numbered set edits that one. The set count and the rest stay the exercise's. Lowering the count
+> hides sets rather than dropping them, because a count typed digit by digit — from 3 to 12 through
+> 1 — would otherwise destroy every set it passed.
+>
+> **Review found eight defects in it.** `0e16f4ce` fixed the query, which joined `routine_item`
+> without tying it to the item holding the exercise, so every target came back once per item in
+> its routine and the list threw on the repeated key. `25b75b75` fixed the other seven: the
+> set-count stepper had no floor and saving reached `List(-1)`; Save was never disabled, so a
+> target of no sets could be stored and the workout built no rows for it; `getPlanPosition` matched
+> a routine and a date but not a plan; every open built four text fields whose saved-state keys
+> were written and never read; only the current cycle could be reached; and two smaller ones, a
+> missing test and one string resource doing two jobs.
 >
 > **Activation no longer re-authors by default.** It fills gaps only, so a plan reconfigured to
 > start on a different date keeps every edited target, and a plan that gained a day or an exercise
@@ -536,10 +609,11 @@ has to grow a cycle dimension. `PlanConfiguratorScreen` already speaks in weeks 
 
 ### 5c — Show the target during the workout
 
-> **Landed, schema 16.** The snapshot got the shape the target already had. `workout_goal` held one
-> rep range and a count; it now holds a `List<SetTarget>`, and `Workout.Goal` reads its set count,
-> rep range and duration off that list so the two can never disagree. The sheet that logs a set
-> shows what that set was asked for, above the fields recording what it was.
+> **Landed in `957d1561`, schema 16.** The snapshot got the shape the target already had.
+> `workout_goal` held one rep range and a count; it now holds a `List<SetTarget>`, and
+> `Workout.Goal` reads its set count, rep range and duration off that list so the two can never
+> disagree. The sheet that logs a set shows what that set was asked for, above the fields recording
+> what it was.
 >
 > Part 3's note — that the last set lands closer to failure than the first — is shown only for
 > straight sets, where every target is identical. That is the one shape where it is true: a ramped
@@ -569,11 +643,11 @@ and restore.
 
 ## Phase 6 — Mesocycle, deloads, planned volume
 
-> **Done, no schema.** The schedule table now holds the days of the plan being run and nothing
-> else: activation replaces it rather than appending, and both readers name the plan they want,
-> because a restored archive arrives without passing through activation. `PlanSchedule` answers
-> every cycle-position question that was written out three times, and says a date outside the plan
-> has no position rather than an extrapolated one.
+> **Done in `6b485429`, `b9308634` and `cabbb2b6`, no schema.** The schedule table now holds the
+> days of the plan being run and nothing else: activation replaces it rather than appending, and
+> both readers name the plan they want, because a restored archive arrives without passing through
+> activation. `PlanSchedule` answers every cycle-position question that was written out three times,
+> and says a date outside the plan has no position rather than an extrapolated one.
 >
 > Deloads are a block length on the plan. The ramps read the block rather than the whole plan, so a
 > second block starts over at the top of the RIR range instead of continuing down from where the
@@ -591,7 +665,7 @@ and restore.
 >
 > **The comparison first stopped short of the case that matters most.** It was added to the rows of
 > muscles with logged work, so a muscle the plan asked twelve sets of and that got nothing sat in
-> the "Nothing this period" line with no number beside it. Such muscles now get rows of their own,
+> the "Nothing this period" line with no number beside it. Since `d4a2ded9` such muscles get rows,
 > under *Planned, but nothing logged*, reading "0 of 12 sets"; only muscles neither planned nor
 > trained are left to the line.
 >
@@ -633,9 +707,9 @@ With per-cycle targets authored in Phase 5, the RIR ramp (3 → 2 → 1 → 0–
 
 ## Phase 7 — Autoregulation and stalls
 
-> **Done, no schema.** `SuggestLoadUseCase` is the reference's loop, and the three guards are
-> enforced inside it rather than left to callers — a caller cannot obtain a suggestion without its
-> reason, because `LoadSuggestion` cannot be built without one.
+> **Done in `3d188c36`, no schema.** `SuggestLoadUseCase` is the reference's loop, and the three
+> guards are enforced inside it rather than left to callers — a caller cannot obtain a suggestion
+> without its reason, because `LoadSuggestion` cannot be built without one.
 >
 > **The reason is a type, not a string.** The plan asks for a reason *string* and the verification
 > line for a populated one; what shipped is a sealed `SuggestionReason` carrying the numbers —
@@ -672,20 +746,22 @@ With per-cycle targets authored in Phase 5, the RIR ramp (3 → 2 → 1 → 0–
 > would have frozen the load for all but the first week of every block. That ramp is scheduled, not
 > a response to how a session went, and so is not the choice the rule is about.
 >
-> **A load can also be authored.** `SetTarget.loadPercent` is set per set in the targets editor, as
-> a percentage of one-rep max, on loaded exercises only — on a bodyweight lift it would be a share
-> of the whole mass moved, not what the user sets. The editor offers the percentage the set's reps
-> and effort call for, read off the reference's own table at 100 kg. In the workout a set with a
-> percentage takes its load from the best one-rep max of the recent sessions instead of from the
-> loop, and one session is enough to estimate from: the author chose the figure, so it overrides
-> the progression policy and is neither capped nor made to wait. The generator still writes none.
+> **A load can also be authored.** Since `d4a2ded9`, `SetTarget.loadPercent` is set per set in the
+> targets editor, as a percentage of one-rep max, on loaded exercises only — on a bodyweight lift it
+> would be a share of the whole mass moved, not what the user sets. The editor offers the percentage
+> the set's reps and effort call for, read off the reference's own table at 100 kg. In the workout a
+> set with a percentage takes its load from the best one-rep max of the recent sessions instead of
+> from the loop, and one session is enough to estimate from: the author chose the figure, so it
+> overrides the progression policy and is neither capped nor made to wait. The generator still
+> writes none.
 >
-> **Shown in the workout.** The suggestion fills the first set's weight and sits in that set's
-> target card as a weight line, with its reason beneath; later sets inherit the weight the way any
-> weight carries from set to set. It fills the field rather than sitting beside it because the
-> field was already pre-filled with last session's weight, and a suggestion next to a field saying
-> something else loses to habit. Only a workout still in progress gets one. With one session of
-> history the card says one more is needed; with none, or on a reps-only exercise, it says nothing.
+> **Shown in the workout** since `5bd1c573`. The suggestion fills the first set's weight and sits in
+> that set's target card as a weight line, with its reason beneath; later sets inherit the weight
+> the way any weight carries from set to set. It fills the field rather than sitting beside it
+> because the field was already pre-filled with last session's weight, and a suggestion next to a
+> field saying something else loses to habit. Only a workout still in progress gets one. With one
+> session of history the card says one more is needed; with none, or on a reps-only exercise, it
+> says nothing.
 >
 > Putting it on screen surfaced four things the tests had not caught:
 >
@@ -747,7 +823,42 @@ The reference is emphatic about both, and so is this roadmap:
 - **No "effective reps" metric.** A plausible mechanism with little direct support; RIR already
   captures the defensible part.
 
-The only deferred item is per-exercise fatigue cost, as noted in Context.
+Per-exercise fatigue cost, the one deferred item, has since been built.
+
+## Fatigue cost and a chosen set ramp
+
+> **Done in `2c7426a9`, schema 17.** Built together, because the ramp is where a fatigue cost earns its place.
+
+**The set ramp is the user's.** The generator doubled every exercise across a block whatever it
+trained, which took a muscle hit by three exercises twice a week from 18 sets to 36 and left one
+hit once a week below maintenance. The configurator now asks how many sets each exercise gains per
+accumulating cycle, none to three — the reference's "one to three sets a week" — and the starting
+count, which was fixed at three. One a cycle is the default, which for a four-week block is exactly
+what the doubling ramp produced.
+
+**It warns past what most lifters recover from.** The configurator runs the generator on the
+values as they stand and folds the heaviest week the same way planned volume is folded. A muscle
+whose weekly sets reach the top band, 20 and up, is named with its count, and so is a day asking
+more than ten sets of high-cost lifts in one session. Warn, never block; ten is a judgement call
+rather than a landmark, and recorded as one. A plan with deloads is checked through its first block,
+since every block repeats it.
+
+**Fatigue cost is three levels on the exercise, defaulting from the role**: primary compound high,
+secondary moderate, isolation low. `exercise.exercise_fatigue_cost` stores only an override, so a
+reclassified exercise takes its new role's cost; seventeen of the 101 seeded entries carry one —
+the heavy hinges high, the presses and pulls classed primary moderate, machine and cable compounds
+and push-up variants low — and `Migration16To17` replays them. The exercise editor offers it with
+"From role" first, which stores nothing.
+
+It changes three things, and never whether an exercise is allowed:
+
+- A high-cost lift gains sets at half the chosen rate, so a block's extra sets land where recovery
+  can afford them.
+- A high-cost lift is never generated above ten reps: five sets of fifteen deadlifts is the case
+  the reference names.
+- When a stall's answer is to reduce volume elsewhere, the advice names the highest-cost other
+  exercise in the same workout that shares a main muscle. Only that workout is read, so a lift on
+  another day is never named.
 
 ## Cross-cutting
 
@@ -756,6 +867,15 @@ Every schema phase needs a version bump, a migration, an exported JSON, and a mi
 but restoring an older archive writes new columns at their SQL default, so prefer defaults that are
 honest about being unknown. Run `./gradlew testDebug ktfmtCheck detektCheck` per phase, and
 `./gradlew -p build-logic :convention:ktfmtCheck` if a convention plugin is touched.
+
+**Schemas 13 through 17 are unreleased** — `v0.12.0`, the latest tag, is at schema 12. Until a
+release carries them, a correction to the seeded catalog can ride the replay of `DefaultExercises`
+that `Migration13To14` and `Migration16To17` already make, as `e1027b4d` and `d4a2ded9` did; after
+it, each needs a version and a migration of its own.
+
+`detektCheck` was red on this branch from `0e16f4ce` to `2cfa71c5`: two DAO tests gave their
+teardown an expression body returning `Unit`, which `ImplicitUnitReturnType` rejects. Worth
+knowing when reading a lint run from that range.
 
 `testDebug` now reaches the JVM modules too. It did not before Phase 3 — the root build registers it
 as an alias for `test` there — so a test added to `:domain` before that commit was never run by CI.

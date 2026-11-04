@@ -80,9 +80,8 @@ reading of the mass a set moved — body weight included — where the statistic
 chart mappers did not, and the dashboard's tonnage did not either. An unweighted pull-up used to
 plot a one-rep max of zero.
 
-Everything Part 5 lists has shipped bar one. Item 7, per-exercise fatigue cost, was deferred and
-nothing exists for it; the roadmap's [Still open](workout-programming-roadmap.md#still-open) carries
-it.
+Everything Part 5 lists has shipped. Item 7, per-exercise fatigue cost, was the last, built with a
+set ramp the user chooses; the roadmap records how.
 
 ## What the app actually has to decide
 
@@ -266,7 +265,8 @@ recruitment event; a set of 15 lateral raises at 2 RIR is not.
 
 Deadlifts deserve a note: the fatigue cost per set is the highest of any common lift, so they belong
 at the low-rep, low-set end regardless of intent. This is exercise-specific knowledge the app cannot
-derive from muscle lists, and is an argument for a per-exercise fatigue-cost hint.
+derive from muscle lists, and is the argument for the per-exercise fatigue cost the app now
+carries.
 
 ### Where RIR does not apply
 
@@ -355,8 +355,9 @@ extracts maximum stimulus right before the reset.
 W1  3 RIR    W2  2 RIR    W3  1 RIR    W4  0–1 RIR    W5  deload
 ```
 
-**Volume ramps up**, MEV → MRV, evenly spaced. RP's worked example: 10 → 13 → 16 → 20 sets over four
-weeks, then a deload at ~6.
+**Volume ramps up**, MEV → MRV, evenly spaced — in the app, by the sets per cycle the user chooses,
+with a warning where a muscle's weekly sets reach 20. RP's worked example: 10 → 13 → 16 → 20 sets
+over four weeks, then a deload at ~6.
 
 **The deload.** Surveyed strength and physique athletes deload for 6.4 ± 1.7 days every 5.6 ± 2.3
 weeks ([Bell et al. 2024][deloadsurvey]), which rounds to *about a week every 4–6*. The composition
@@ -512,9 +513,9 @@ not revisited reads as front-delt work.
 
 ## Part 5 — What this app is missing
 
-In rough dependency order. Everything here is now done bar item 3's authored load and item 7, which
-was deferred — see [What is built so far](#what-is-built-so-far). The list stays as written so the
-numbering the rest of this document uses still holds.
+In rough dependency order. Everything here is now done — see
+[What is built so far](#what-is-built-so-far). The list stays as written so the numbering the rest
+of this document uses still holds.
 
 1. **RIR on [`ExerciseSet`][set].** *Done, schema 13.* Nullable `Int`, valid `0..4`, meaningless for
    `Cardio`/`Time`. Nothing autoregulates without it. The backup format is schema-driven and derives
@@ -544,10 +545,10 @@ numbering the rest of this document uses still holds.
    a plan can prescribe differently in week five than in week one without the routines changing.
    The RIR ramp, the volume ramp and the scheduled deload all hang off it.
 
-7. **Per-exercise fatigue cost.** *Deferred, and the only item nothing has been built for.* A
-   three-level hint (low/moderate/high) would let the app stop suggesting 5 sets of 15 deadlifts.
-   Cannot be derived from muscle lists, so it needs 101 judgement calls for what only ever changed
-   a warning.
+7. **Per-exercise fatigue cost.** *Done, schema 17.* Low, moderate or high, defaulting from the
+   role, so only seventeen of the 101 seeded exercises needed a call. A high-cost lift gains sets
+   at half the rate, is never generated above ten reps — no 5 sets of 15 deadlifts — and a day
+   stacking more than ten high-cost sets is warned about.
 
 8. **A progression policy per exercise.** *Done, schema 14, alongside a per-exercise load
    increment.* Double progression, fixed load increment, or reps-only. Small-load exercises default

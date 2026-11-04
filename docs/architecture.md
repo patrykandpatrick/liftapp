@@ -126,14 +126,17 @@ what is meant to reach the user.
 
 ### Room
 
-[`Database`][database] is at **version 14**, with `exportSchema = true` and a handful of
+[`Database`][database] is at **version 17**, with `exportSchema = true` and a handful of
 `@DatabaseView`s alongside the entities. Versions 2–11 belong to the published app, so [`migration`][migration]
 carries its chain (`PublishedMigrations`) plus the two paths into the rewrite: `Migration11To12`
-from the Play Store build, `Migration1To12` from an early install. Everything from 12 up is the
-rewrite's own — `Migration12To13` adds reps in reserve, `Migration13To14` classifies exercises and
-splits the deltoid. Exported JSON sits in `functionality/database/schemas/`, also registered as a
-test asset directory so `MigrationTestHelper` can read it; a fresh install is seeded by
-[`DatabaseCallback`][callback].
+from the Play Store build, `Migration1To12` from an early install — one late enough to already have
+the version 12 shape; an older development install does not, and fails further up the chain.
+Everything from 12 up is the rewrite's own — `Migration12To13` adds reps in reserve,
+`Migration13To14` classifies exercises and splits the deltoid, `Migration14To15` moves prescription
+into the plan, `Migration15To16` gives the workout's snapshot a per-set list, and
+`Migration16To17` adds a fatigue cost. Exported JSON sits in `functionality/database/schemas/`,
+also registered as a test asset directory so `MigrationTestHelper` can read it; a fresh install is
+seeded by [`DatabaseCallback`][callback].
 
 **Changing the schema means a new version, a migration, a new exported JSON, and a migration test.**
 
