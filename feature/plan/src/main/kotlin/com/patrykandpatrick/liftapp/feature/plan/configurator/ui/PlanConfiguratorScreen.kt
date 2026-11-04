@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.patrykandpatrick.liftapp.core.R
+import com.patrykandpatrick.liftapp.core.extension.joinToPrettyString
 import com.patrykandpatrick.liftapp.core.model.Unfold
 import com.patrykandpatrick.liftapp.core.preview.MultiDevicePreview
 import com.patrykandpatrick.liftapp.core.text.IntTextFieldState
@@ -42,8 +43,14 @@ import com.patrykandpatrick.liftapp.core.ui.SegmentedButtonContainer
 import com.patrykandpatrick.liftapp.core.ui.input.DateInput
 import com.patrykandpatrick.liftapp.core.ui.input.DateInputDefaults
 import com.patrykandpatrick.liftapp.core.ui.input.NumberInput
+import com.patrykandpatrick.liftapp.core.ui.resource.listContinuationStringRes
 import com.patrykandpatrick.liftapp.core.ui.resource.prettyName
+import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.plan.Plan
+import com.patrykandpatrick.liftapp.domain.target.CheckPlanVolumeUseCase
+import com.patrykandpatrick.liftapp.domain.target.GenerationParameters
+import com.patrykandpatrick.liftapp.domain.target.MusclePeak
+import com.patrykandpatrick.liftapp.domain.target.PlanVolumeCheck
 import com.patrykandpatrick.liftapp.domain.target.TrainingIntent
 import com.patrykandpatrick.liftapp.feature.plan.configurator.model.Action
 import com.patrykandpatrick.liftapp.ui.component.LiftAppCheckbox
@@ -159,6 +166,33 @@ private fun Content(
             suffix = stringResource(R.string.training_plan_deload_off),
         )
 
+        NumberInput(
+            textFieldState = state.baseSetCount,
+            onPlusClick = { state.baseSetCount.updateValueBy(1) },
+            onMinusClick = { state.baseSetCount.updateValueBy(-1) },
+            hint = stringResource(R.string.training_plan_base_sets),
+        )
+
+        Text(
+            text = stringResource(R.string.training_plan_sets_added),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.align(Alignment.Start),
+        )
+
+        SegmentedButtonContainer(
+            items = GenerationParameters.setsAddedPerCycleOptions.toList(),
+            modifier = Modifier.fillMaxWidth(),
+        ) { _, sets ->
+            SegmentedButton(
+                text = stringResource(R.string.training_plan_sets_added_option, sets),
+                onClick = { onAction(Action.SetSetsAddedPerCycle(sets)) },
+                selected = sets == state.setsAddedPerCycle,
+                showIcon = false,
+            )
+        }
+
+        VolumeWarnings(state.volumeCheck)
+
         InfoCard(
             text =
                 LocalMarkupProcessor.current.toAnnotatedString(
@@ -175,6 +209,35 @@ private fun Content(
         )
 
         Spacer(Modifier.height(10.dp))
+    }
+}
+
+/** Said before anything is written, so the fix is a tap away. Warns, never blocks. */
+@Composable
+private fun VolumeWarnings(check: PlanVolumeCheck) {
+    if (check.overloadedMuscles.isNotEmpty()) {
+        val muscles =
+            check.overloadedMuscles.joinToPrettyString { peak ->
+                stringResource(
+                    R.string.training_plan_volume_warning_muscle,
+                    peak.weeklySets,
+                    pluralStringResource(R.plurals.set_count, peak.weeklySets),
+                    stringResource(peak.muscle.listContinuationStringRes),
+                )
+            }
+        InfoCard(text = stringResource(R.string.training_plan_volume_warning, muscles))
+    }
+
+    check.heavyDays.forEach { day ->
+        InfoCard(
+            text =
+                stringResource(
+                    R.string.training_plan_heavy_day_warning,
+                    day.routineName,
+                    day.highCostSets,
+                    CheckPlanVolumeUseCase.HIGH_COST_SETS_PER_SESSION,
+                )
+        )
     }
 }
 
@@ -270,6 +333,13 @@ private fun PlanConfiguratorPreview() {
                         intent = TrainingIntent.Both,
                         startingRir = IntTextFieldState(initialValue = "3"),
                         deloadEveryCycles = IntTextFieldState(initialValue = "5"),
+                        baseSetCount = IntTextFieldState(initialValue = "3"),
+                        setsAddedPerCycle = 1,
+                        volumeCheck =
+                            PlanVolumeCheck(
+                                overloadedMuscles = listOf(MusclePeak(Muscle.Chest, 24)),
+                                heavyDays = emptyList(),
+                            ),
                         rebuildTargets = false,
                         endDate = LocalDate.now().plusDays(42),
                         lengthWeeks = 6,

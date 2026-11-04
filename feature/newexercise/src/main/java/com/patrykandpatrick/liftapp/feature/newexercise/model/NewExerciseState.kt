@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.patrykandpatrick.liftapp.domain.Constants.Database.ID_NOT_SET
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exercise.ProgressionPolicy
 import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
@@ -24,6 +25,9 @@ sealed class NewExerciseState {
     abstract val tertiaryMuscles: List<Muscle>
     abstract val role: ExerciseRole?
     abstract val progressionPolicy: ProgressionPolicy
+
+    /** Null follows the [role]. */
+    abstract val fatigueCost: FatigueCost?
 
     abstract val showErrors: Boolean
 
@@ -48,6 +52,7 @@ sealed class NewExerciseState {
         tertiaryMuscles: List<Muscle> = this.tertiaryMuscles,
         role: ExerciseRole? = this.role,
         progressionPolicy: ProgressionPolicy = this.progressionPolicy,
+        fatigueCost: FatigueCost? = this.fatigueCost,
     ): NewExerciseState =
         when {
             name is Validatable.Valid && mainMuscles is Validatable.Valid ->
@@ -60,6 +65,7 @@ sealed class NewExerciseState {
                     tertiaryMuscles = tertiaryMuscles,
                     role = role,
                     progressionPolicy = progressionPolicy,
+                    fatigueCost = fatigueCost,
                     id = id,
                 )
             else ->
@@ -72,6 +78,7 @@ sealed class NewExerciseState {
                     tertiaryMuscles = tertiaryMuscles,
                     role = role,
                     progressionPolicy = progressionPolicy,
+                    fatigueCost = fatigueCost,
                     showErrors = showErrors && (name.isValid.not() || mainMuscles.isValid.not()),
                     id = id,
                 )
@@ -88,6 +95,7 @@ sealed class NewExerciseState {
         override val tertiaryMuscles: List<Muscle>,
         override val role: ExerciseRole? = null,
         override val progressionPolicy: ProgressionPolicy = ProgressionPolicy.DoubleProgression,
+        override val fatigueCost: FatigueCost? = null,
         override val id: Long = ID_NOT_SET,
     ) : NewExerciseState(), Parcelable {
 
@@ -109,6 +117,7 @@ sealed class NewExerciseState {
         override val tertiaryMuscles: List<Muscle> = emptyList(),
         override val role: ExerciseRole? = null,
         override val progressionPolicy: ProgressionPolicy = ProgressionPolicy.DoubleProgression,
+        override val fatigueCost: FatigueCost? = null,
         override val showErrors: Boolean = false,
         override val id: Long = ID_NOT_SET,
     ) : NewExerciseState(), Parcelable {

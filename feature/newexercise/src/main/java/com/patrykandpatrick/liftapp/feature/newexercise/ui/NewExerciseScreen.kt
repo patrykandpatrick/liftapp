@@ -48,6 +48,7 @@ import com.patrykandpatrick.liftapp.core.ui.resource.prettyList
 import com.patrykandpatrick.liftapp.core.ui.resource.prettyName
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exercise.ProgressionPolicy
 import com.patrykandpatrick.liftapp.domain.exercise.carriesLoad
 import com.patrykandpatrick.liftapp.domain.exercise.hasRole
@@ -142,6 +143,7 @@ private fun ColumnScope.Content(state: NewExerciseState, onAction: (Action) -> U
     val (typeExpanded, setTypeExpanded) = remember { mutableStateOf(false) }
     val (roleExpanded, setRoleExpanded) = remember { mutableStateOf(false) }
     val (progressionExpanded, setProgressionExpanded) = remember { mutableStateOf(false) }
+    val (fatigueExpanded, setFatigueExpanded) = remember { mutableStateOf(false) }
     val (mainMusclesExpanded, setMainMusclesExpanded) = remember { mutableStateOf(false) }
     val (secondaryMusclesExpanded, setSecondaryMusclesExpanded) = remember { mutableStateOf(false) }
     val (tertiaryMusclesExpanded, setTertiaryMusclesExpanded) = remember { mutableStateOf(false) }
@@ -200,6 +202,24 @@ private fun ColumnScope.Content(state: NewExerciseState, onAction: (Action) -> U
             getItemText = getExerciseRolePrettyName,
             label = stringResource(id = R.string.generic_role),
             onClick = { onAction(Action.UpdateRole(it)) },
+        )
+    }
+
+    HideableField(visible = state.type.hasRole) {
+        // Null follows the role, and says which cost that is, so leaving it alone is a visible
+        // choice rather than a blank.
+        val roleFatigueCost = FatigueCost.of(null, state.role).prettyName
+        ListTextField(
+            modifier = fieldModifier,
+            expanded = fatigueExpanded,
+            onExpandedChange = setFatigueExpanded,
+            selectedItem = state.fatigueCost,
+            items = remember { listOf(null) + FatigueCost.entries },
+            getItemText = { cost ->
+                cost?.prettyName ?: stringResource(R.string.fatigue_cost_from_role, roleFatigueCost)
+            },
+            label = stringResource(id = R.string.generic_fatigue_cost),
+            onClick = { onAction(Action.UpdateFatigueCost(it)) },
         )
     }
 

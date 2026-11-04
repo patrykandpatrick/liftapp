@@ -83,6 +83,7 @@ constructor(
             is Action.UpdateExerciseType -> updateExerciseType(action.exerciseType)
             is Action.UpdateRole -> updateRole(action.role)
             is Action.UpdateProgressionPolicy -> updateProgressionPolicy(action.progressionPolicy)
+            is Action.UpdateFatigueCost -> state = state.copyState(fatigueCost = action.fatigueCost)
             is Action.MainMuscleListAction -> updateMainMuscles(action.listAction)
             is Action.SecondaryMuscleListAction -> updateSecondaryMuscles(action.listAction)
             is Action.TertiaryMuscleListAction -> updateTertiaryMuscles(action.listAction)
@@ -111,7 +112,8 @@ constructor(
         // can no longer see — it would still be saved. `withSuggestions` then coerces the value.
         if (type.hasRole.not()) roleChosenByUser = false
         if (type.carriesLoad.not()) progressionChosenByUser = false
-        state = state.copyState(type = type).withSuggestions()
+        val fatigueCost = state.fatigueCost.takeIf { type.hasRole }
+        state = state.copyState(type = type, fatigueCost = fatigueCost).withSuggestions()
     }
 
     private fun updateRole(role: ExerciseRole?) {

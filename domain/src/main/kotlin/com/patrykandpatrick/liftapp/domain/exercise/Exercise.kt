@@ -22,7 +22,12 @@ data class Exercise(
     val progressionPolicy: ProgressionPolicy = ProgressionPolicy.DoubleProgression,
     /** The equipment's smallest step, in kilograms. Null when the exercise carries no load. */
     val loadIncrement: Double? = null,
+    /** Null follows the [role]; see [FatigueCost.of]. */
+    val fatigueCost: FatigueCost? = null,
 ) : MuscleContainer {
+
+    val effectiveFatigueCost: FatigueCost
+        get() = FatigueCost.of(fatigueCost, role)
 
     fun update(
         id: Long = this.id,
@@ -33,6 +38,7 @@ data class Exercise(
         tertiaryMuscles: List<Muscle> = this.tertiaryMuscles,
         role: ExerciseRole? = this.role,
         progressionPolicy: ProgressionPolicy = this.progressionPolicy,
+        fatigueCost: FatigueCost? = this.fatigueCost,
     ): Update =
         Update(
             id = id,
@@ -43,6 +49,7 @@ data class Exercise(
             tertiaryMuscles = tertiaryMuscles,
             role = role,
             progressionPolicy = progressionPolicy,
+            fatigueCost = fatigueCost,
         )
 
     data class Insert(
@@ -54,6 +61,7 @@ data class Exercise(
         val role: ExerciseRole? = null,
         val progressionPolicy: ProgressionPolicy = ProgressionPolicy.DoubleProgression,
         val loadIncrement: Double? = null,
+        val fatigueCost: FatigueCost? = null,
     )
 
     /**
@@ -70,5 +78,6 @@ data class Exercise(
         val tertiaryMuscles: List<Muscle>,
         val role: ExerciseRole?,
         val progressionPolicy: ProgressionPolicy,
+        val fatigueCost: FatigueCost?,
     )
 }

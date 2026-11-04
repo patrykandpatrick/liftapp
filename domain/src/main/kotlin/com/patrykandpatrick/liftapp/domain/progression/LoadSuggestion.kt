@@ -1,5 +1,7 @@
 package com.patrykandpatrick.liftapp.domain.progression
 
+import com.patrykandpatrick.liftapp.domain.model.Name
+
 /** What the workout can say about an exercise's load before its first set. */
 sealed interface LoadAdvice {
 
@@ -52,8 +54,12 @@ sealed interface SuggestionReason {
     /** The arithmetic asked for more than a tenth in one step, and was held to it. */
     data class Capped(val uncapped: Double, val within: SuggestionReason) : SuggestionReason
 
-    /** Two sessions or more without progress. [step] is the cheapest thing left to try. */
-    data class Stalled(val step: StallEscalation, val sessions: Int) : SuggestionReason
+    /**
+     * Two sessions or more without progress. [step] is the cheapest thing left to try, and
+     * [cutFirst] the exercise to take sets from when that step is to reduce volume elsewhere.
+     */
+    data class Stalled(val step: StallEscalation, val sessions: Int, val cutFirst: Name? = null) :
+        SuggestionReason
 
     /** The plan's deload week: about a tenth under [previousLoad], the last normal week's load. */
     data class Deload(val previousLoad: Double) : SuggestionReason

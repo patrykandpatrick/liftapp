@@ -3,6 +3,7 @@ package com.patrykandpatrick.liftapp.functionality.database.exercise
 import com.patrykandpatrick.liftapp.domain.exercise.Exercise
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exercise.ProgressionPolicy
 import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
@@ -28,6 +29,11 @@ import com.patrykandpatrick.liftapp.functionality.database.string.ExerciseString
  * where the smallest available jump is more than a tenth of the working load. `loadIncrement` is
  * kilograms of the equipment's smallest step — 2.5 for a barbell, 2 for a dumbbell rack, 4 for
  * kettlebells, 5 for a machine pin — and null wherever there is nothing to load.
+ *
+ * `fatigueCost` is null wherever the role implies the right one, and set only on the exceptions:
+ * the heavy hinges are high whatever their role, the presses and pulls classed as primary are
+ * moderate, and machine and cable compounds and push-up variants are low. `Migration16To17` replays
+ * those exceptions onto an upgrading device.
  */
 @Suppress("LargeClass")
 object DefaultExercises {
@@ -50,6 +56,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Biceps, Muscle.RearDelts, Muscle.Forearms),
                 tertiaryMuscles = listOf(Muscle.Abs),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -98,6 +105,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Triceps, Muscle.FrontDelts),
                 tertiaryMuscles = listOf(Muscle.Forearms, Muscle.Abs, Muscle.Lats),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -210,6 +218,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Triceps, Muscle.FrontDelts),
                 tertiaryMuscles = listOf(Muscle.Forearms, Muscle.Abs, Muscle.Lats),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -222,6 +231,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Triceps, Muscle.FrontDelts),
                 tertiaryMuscles = listOf(Muscle.Forearms, Muscle.Abs, Muscle.Lats),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -355,6 +365,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Biceps, Muscle.Forearms),
                 tertiaryMuscles = listOf(Muscle.LowerBack),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -367,6 +378,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Biceps, Muscle.Forearms),
                 tertiaryMuscles = listOf(Muscle.LowerBack),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -390,6 +402,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.FrontDelts, Muscle.Triceps),
                 tertiaryMuscles = listOf(Muscle.LowerBack, Muscle.Lats, Muscle.Glutes),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.RepsOnly,
             )
             .also(::add)
@@ -401,6 +414,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.FrontDelts),
                 tertiaryMuscles = listOf(Muscle.LowerBack, Muscle.Lats, Muscle.Glutes),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.RepsOnly,
             )
             .also(::add)
@@ -460,6 +474,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Traps, Muscle.Triceps),
                 tertiaryMuscles = listOf(Muscle.Abs),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -529,6 +544,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Traps, Muscle.Biceps),
                 tertiaryMuscles = listOf(Muscle.RearDelts, Muscle.Forearms),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 5.0,
             )
@@ -707,6 +723,7 @@ object DefaultExercises {
                 secondaryMuscles = emptyList(),
                 tertiaryMuscles = emptyList(),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.High,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -779,6 +796,7 @@ object DefaultExercises {
                     listOf(Muscle.Forearms, Muscle.Lats, Muscle.Quadriceps, Muscle.Traps),
                 tertiaryMuscles = listOf(Muscle.Abs),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.High,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -941,6 +959,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.FrontDelts, Muscle.Triceps),
                 tertiaryMuscles = emptyList(),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.RepsOnly,
             )
             .also(::add)
@@ -964,6 +983,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Biceps),
                 tertiaryMuscles = listOf(Muscle.Forearms),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 5.0,
             )
@@ -976,6 +996,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.Biceps),
                 tertiaryMuscles = listOf(Muscle.Forearms),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 5.0,
             )
@@ -1121,6 +1142,7 @@ object DefaultExercises {
                     listOf(Muscle.FrontDelts, Muscle.Biceps, Muscle.Traps, Muscle.Triceps),
                 tertiaryMuscles = listOf(Muscle.Forearms, Muscle.Abs),
                 role = ExerciseRole.PrimaryCompound,
+                fatigueCost = FatigueCost.Moderate,
                 progressionPolicy = ProgressionPolicy.DoubleProgression,
                 loadIncrement = 2.5,
             )
@@ -1178,6 +1200,7 @@ object DefaultExercises {
                 secondaryMuscles = listOf(Muscle.FrontDelts, Muscle.Triceps),
                 tertiaryMuscles = listOf(Muscle.LowerBack, Muscle.Lats, Muscle.Glutes),
                 role = ExerciseRole.SecondaryCompound,
+                fatigueCost = FatigueCost.Low,
                 progressionPolicy = ProgressionPolicy.RepsOnly,
             )
             .also(::add)

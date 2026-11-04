@@ -57,6 +57,7 @@ constructor(
                     exercise.goal.setTargets
                         .mapIndexedNotNull { index, target ->
                             adviceFor(exercise, index, target, history, massUnit, isDeloadWeek)
+                                ?.withVolumeToCut(exercise, workout)
                                 ?.let { index to it }
                         }
                         .toMap()
@@ -95,6 +96,27 @@ constructor(
                     }
             else -> null
         }
+    }
+
+    /**
+     * Names the exercise to take sets from when a stall's answer is to reduce volume elsewhere: the
+     * highest-cost other exercise in this workout sharing a main muscle, the one whose sets cost
+     * the most to keep. Only this workout is read, so a lift on another day is never named.
+     */
+    private fun LoadAdvice.withVolumeToCut(
+        exercise: Workout.Exercise,
+        workout: Workout,
+    ): LoadAdvice {
+        val suggestion = this as? LoadSuggestion ?: return this
+        val reason = suggestion.reason as? SuggestionReason.Stalled ?: return this
+        if (reason.step != StallEscalation.ReduceVolumeElsewhere) return this
+        val candidate =
+            workout.exercises
+                .filter { other ->
+                    other.id != exercise.id && other.mainMuscles.any(exercise.mainMuscles::contains)
+                }
+                .maxWithOrNull(compareBy({ it.fatigueCost }, { it.goal.sets })) ?: return this
+        return suggestion.copy(reason = reason.copy(cutFirst = candidate.name))
     }
 
     /** Placed on the active plan's calendar. With no active plan, no week is a deload. */

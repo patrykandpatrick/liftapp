@@ -1,6 +1,7 @@
 package com.patrykandpatrick.liftapp.functionality.database.workout
 
 import com.patrykandpatrick.liftapp.domain.bodymeasurement.BodyMeasurementValue
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.preference.PreferenceRepository
 import com.patrykandpatrick.liftapp.domain.routine.RoutineItemType
 import com.patrykandpatrick.liftapp.domain.target.TargetDefaults
@@ -110,6 +111,7 @@ constructor(
             lastSets = lastSets,
             progressionPolicy = exercise.exercise.progressionPolicy,
             loadIncrement = exercise.exercise.loadIncrement,
+            fatigueCost = FatigueCost.of(exercise.exercise.fatigueCost, exercise.exercise.role),
         )
 
     /** Identifies one exercise of one workout item, which the query returns once per set. */

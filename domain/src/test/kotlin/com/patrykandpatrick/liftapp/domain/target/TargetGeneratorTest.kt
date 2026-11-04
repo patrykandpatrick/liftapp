@@ -2,6 +2,7 @@ package com.patrykandpatrick.liftapp.domain.target
 
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.plan.Plan
 import com.patrykandpatrick.liftapp.domain.routine.RoutineExerciseItem
 import com.patrykandpatrick.liftapp.domain.routine.RoutineItemType
@@ -79,12 +80,55 @@ class TargetGeneratorTest {
     }
 
     @Test
-    fun `Set count climbs toward roughly double by the last cycle`() {
-        val targets = generator(twoDayPlan(), parameters(cycleCount = 4, baseSetCount = 3))
+    fun `Set count climbs by the sets added each cycle`() {
+        val targets =
+            generator(
+                twoDayPlan(),
+                parameters(cycleCount = 4, baseSetCount = 3, setsAddedPerCycle = 2),
+            )
 
         val setsByCycle = (0..3).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
 
-        assertEquals(listOf(3, 4, 5, 6), setsByCycle)
+        assertEquals(listOf(3, 5, 7, 9), setsByCycle)
+    }
+
+    @Test
+    fun `Adding no sets holds the count for the whole block`() {
+        val targets =
+            generator(
+                twoDayPlan(),
+                parameters(cycleCount = 4, baseSetCount = 4, setsAddedPerCycle = 0),
+            )
+
+        val setsByCycle = (0..3).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+
+        assertEquals(listOf(4, 4, 4, 4), setsByCycle)
+    }
+
+    @Test
+    fun `A high-cost lift grows at half the rate`() {
+        val targets =
+            generator(
+                twoDayPlan(exercises = listOf(bench(), deadlift())),
+                parameters(cycleCount = 5),
+            )
+
+        val deadliftSets = (0..4).map { targets.forExercise(DEADLIFT_ID, cycle = it).setCount }
+        val benchSets = (0..4).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+
+        assertEquals(listOf(3, 3, 4, 4, 5), deadliftSets)
+        assertEquals(listOf(3, 4, 5, 6, 7), benchSets)
+    }
+
+    @Test
+    fun `A high-cost lift is never prescribed more than ten reps`() {
+        val targets =
+            generator(
+                twoDayPlan(exercises = listOf(highCostIsolation())),
+                parameters(intent = TrainingIntent.Hypertrophy),
+            )
+
+        assertTrue(targets.forExercise(HIGH_COST_ID).sets.all { it.maxReps <= 10 })
     }
 
     @Test
@@ -149,8 +193,18 @@ class TargetGeneratorTest {
         startingRir: Int = GenerationParameters.DEFAULT_STARTING_RIR,
         baseSetCount: Int = TargetDefaults.SET_COUNT,
         mesocycle: Mesocycle = Mesocycle.Continuous,
-    ) = GenerationParameters(intent, cycleCount, startingRir, baseSetCount, mesocycle)
+        setsAddedPerCycle: Int = GenerationParameters.DEFAULT_SETS_ADDED_PER_CYCLE,
+    ) =
+        GenerationParameters(
+            intent = intent,
+            cycleCount = cycleCount,
+            startingRir = startingRir,
+            baseSetCount = baseSetCount,
+            mesocycle = mesocycle,
+            setsAddedPerCycle = setsAddedPerCycle,
+        )
 
+    // Moderate, as the seeded bench press is: a primary compound, but not a heavy hinge.
     private fun bench() =
         RoutineExerciseItem(
             BENCH_ID,
@@ -158,6 +212,26 @@ class TargetGeneratorTest {
             "Chest",
             ExerciseType.Weight,
             ExerciseRole.PrimaryCompound,
+            fatigueCost = FatigueCost.Moderate,
+        )
+
+    private fun deadlift() =
+        RoutineExerciseItem(
+            DEADLIFT_ID,
+            "Deadlift",
+            "Back",
+            ExerciseType.Weight,
+            ExerciseRole.PrimaryCompound,
+        )
+
+    private fun highCostIsolation() =
+        RoutineExerciseItem(
+            HIGH_COST_ID,
+            "Heavy thing",
+            "Back",
+            ExerciseType.Weight,
+            ExerciseRole.Isolation,
+            fatigueCost = FatigueCost.High,
         )
 
     private fun twoDayPlan(
@@ -205,6 +279,8 @@ class TargetGeneratorTest {
         const val CURL_ID = 4L
         const val RUN_ID = 12L
         const val UNCLASSIFIED_ID = 99L
+        const val DEADLIFT_ID = 8L
+        const val HIGH_COST_ID = 100L
         const val REST_DAY_INDEX = 1
     }
 
@@ -214,8 +290,8 @@ class TargetGeneratorTest {
 
         val setsByCycle = (0..5).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
 
-        // Two accumulating weeks then a deload at half the second, twice over.
-        assertEquals(listOf(3, 6, 3, 3, 6, 3), setsByCycle)
+        // Two accumulating weeks then a deload at half the second, rounded up, twice over.
+        assertEquals(listOf(3, 4, 2, 3, 4, 2), setsByCycle)
     }
 
     @Test

@@ -187,6 +187,12 @@
     <string name="generic_type">Type</string>
     <string name="generic_role">Role</string>
     <string name="generic_progression">Progression</string>
+    <string name="generic_fatigue_cost">Recovery cost</string>
+    <string name="fatigue_cost_low">Low</string>
+    <string name="fatigue_cost_moderate">Moderate</string>
+    <string name="fatigue_cost_high">High</string>
+    <!-- %1$s is the cost the exercise's role implies, for example "Moderate". -->
+    <string name="fatigue_cost_from_role">From role (%1$s)</string>
     <string name="generic_list">List</string>
     <string name="generic_main_muscles">Main muscles</string>
     <string name="generic_secondary_muscles">Secondary muscles</string>
@@ -436,6 +442,8 @@
     <string name="load_suggestion_stalled_deload">10%% lighter — no progress for %1$d %2$s. Build back up from here.</string>
     <!-- %3$s is a muscle in lower case, for example "chest". -->
     <string name="load_suggestion_stalled_reduce_volume">Same weight — no progress for %1$d %2$s. Your %3$s may be getting too many sets elsewhere.</string>
+    <!-- %4$s is another exercise in the workout that trains the same muscle. -->
+    <string name="load_suggestion_stalled_reduce_volume_named">Same weight — no progress for %1$d %2$s. Your %3$s may be getting too many sets elsewhere; try fewer sets of %4$s first.</string>
     <string name="load_suggestion_stalled_reduce_volume_unnamed">Same weight — no progress for %1$d %2$s. This muscle may be getting too many sets elsewhere.</string>
     <string name="load_suggestion_stalled_change_exercise">Same weight — no progress for %1$d %2$s. A variation of this exercise may get it moving again.</string>
     <string name="load_suggestion_deload">Deload week — about 10%% under %1$s, and stop well short of failure.</string>
@@ -512,6 +520,16 @@
     <string name="training_plan_starting_rir">Starting reps in reserve</string>
     <string name="training_plan_deload_every">Deload every (cycles)</string>
     <string name="training_plan_deload_off">0 for no deloads</string>
+    <string name="training_plan_base_sets">Starting sets per exercise</string>
+    <string name="training_plan_sets_added">Sets added each cycle</string>
+    <!-- One option of the segmented control above, for example "+1". -->
+    <string name="training_plan_sets_added_option">+%1$d</string>
+    <!-- Example: "24 sets for chest" -->
+    <string name="training_plan_volume_warning_muscle">%1$d %2$s for %3$s</string>
+    <!-- %1$s is a list of the above, for example "24 sets for chest and 21 sets for triceps". -->
+    <string name="training_plan_volume_warning">At its heaviest week this plan asks for %1$s — past the 20 or so sets a week most lifters recover from. Add fewer sets each cycle, start with fewer, or deload sooner.</string>
+    <!-- Example: "Legs reaches 14 sets of high-cost lifts in one session, past the 10 or so a session usually holds." -->
+    <string name="training_plan_heavy_day_warning">%1$s reaches %2$d sets of high-cost lifts in one session, past the %3$d or so a session usually holds.</string>
     <string name="plan_cycle_deload">Deload</string>
     <string name="route_plan_targets">Targets</string>
     <!-- Example: "Push · Cycle 2" -->
@@ -539,7 +557,7 @@
     <string name="plan_targets_use_load_percent">Use %1$d%%</string>
     <string name="training_plan_rebuild_targets">Rebuild every target</string>
     <string name="training_plan_rebuild_targets_note">Off, only days and exercises without a target get one. On, the whole plan is written again from these settings and any change you made to an exercise is lost.</string>
-    <string name="training_plan_generation_info"><![CDATA[Every set gets a rep range and an effort target. Reps in reserve tightens from <b><color-surface-variant>%1$s</color-surface-variant></b> in the first cycle to the hardest in the last, and sets climb as it goes. Change any of it afterwards.]]></string>
+    <string name="training_plan_generation_info"><![CDATA[Every set gets a rep range and an effort target. Reps in reserve tightens from <b><color-surface-variant>%1$s</color-surface-variant></b> in the first cycle to the hardest in the last, and each exercise gains the sets added each cycle, a high-cost lift at half the pace. Change any of it afterwards.]]></string>
 
     <!-- Errors -->
     <string name="generic_error_title">Unexpected error</string>

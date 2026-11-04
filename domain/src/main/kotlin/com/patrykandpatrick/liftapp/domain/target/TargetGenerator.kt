@@ -1,5 +1,6 @@
 package com.patrykandpatrick.liftapp.domain.target
 
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.plan.Plan
 import com.patrykandpatrick.liftapp.domain.routine.RoutineExerciseItem
 import com.patrykandpatrick.liftapp.domain.workout.ExerciseSet
@@ -18,7 +19,8 @@ import kotlin.math.roundToInt
  *
  * - **RIR ramps down**, from [GenerationParameters.startingRir] to the bottom of the role's band.
  *   Early cycles buy volume cheaply; the last extracts the most stimulus before a reset.
- * - **Set count ramps up**, roughly doubling by the last accumulating cycle — the MEV → MRV climb.
+ * - **Set count ramps up** by the sets the user chose to add each accumulating cycle — the MEV →
+ *   MRV climb — and more slowly for a lift that costs more to recover from.
  *
  * Both read [Mesocycle], so a block that ends in a deload starts the next one over rather than
  * ramping straight through. The deload itself is the reference's composition: sets roughly halved,
@@ -58,14 +60,18 @@ class TargetGenerator @Inject constructor() {
         val prescription = TargetPrescriptions.of(exercise.type, exercise.role, parameters.intent)
         val isDeload = parameters.mesocycle.isDeload(cycleIndex)
         val position = parameters.mesocycle.accumulationPosition(cycleIndex, parameters.cycleCount)
-        val accumulatedSets = setCountFor(position, parameters)
+        val accumulatedSets = setCountFor(position, parameters, exercise.fatigueCost)
         val set =
-            prescription.setTarget(
-                rir =
-                    prescription.rirRange?.let { range ->
-                        if (isDeload) deloadRir(range) else rirFor(position, range, parameters)
-                    }
-            )
+            prescription
+                .setTarget(
+                    rir =
+                        prescription.rirRange?.let { range ->
+                            if (isDeload) deloadRir(range) else rirFor(position, range, parameters)
+                        }
+                )
+                .let {
+                    if (exercise.fatigueCost == FatigueCost.High) it.withHighFatigueReps() else it
+                }
         return ExerciseTarget(
             planID = planID,
             cycleIndex = cycleIndex,
@@ -106,35 +112,46 @@ class TargetGenerator @Inject constructor() {
      * Half of what the week before asked for, rounded up — the reference's "cut sets by roughly
      * half", read against the volume actually being carried into the deload.
      *
-     * Under the doubling ramp this lands on the volume the block opened at, which the reference's
-     * own worked example undercuts: it ramps 10 → 20 and deloads to about 6 rather than 10. The
-     * halving rule is the one stated, though, and the week is lighter than its opening week
-     * regardless — the load comes down and [deloadRir] backs the effort well off failure.
+     * The reference's own worked example undercuts the rule — it ramps 10 → 20 and deloads to about
+     * 6 rather than 10 — but the halving rule is the one stated, and the week is lighter
+     * regardless: the load comes down and [deloadRir] backs the effort well off failure.
      *
      * Never none: reduced training preserves adaptation where stopping does not.
      */
     private fun deloadSets(accumulatedSets: Int): Int = ((accumulatedSets + 1) / 2).coerceAtLeast(1)
 
     /**
-     * Linear from the base count to roughly double it by the last accumulating cycle — the MEV →
-     * MRV climb, at the grain the app can actually author.
+     * The base count plus [GenerationParameters.setsAddedPerCycle] for every accumulating cycle
+     * before this one. A deload reads the last accumulating cycle's count, not one past it.
      *
-     * The reference states that climb per muscle, not per exercise. Doubling every exercise doubles
-     * each muscle too, so the shape survives the translation; what it cannot do is notice that two
-     * exercises share a muscle. The planned-volume fold is what would.
+     * A high-cost lift grows at half the rate, so the extra sets of a block land where recovery can
+     * afford them. The reference states the climb per muscle rather than per exercise, and this
+     * cannot see two exercises sharing a muscle; the volume check warns where that adds up too far.
      */
     private fun setCountFor(
         position: AccumulationPosition,
         parameters: GenerationParameters,
+        fatigueCost: FatigueCost,
     ): Int {
-        val base = parameters.baseSetCount
-        if (position.length <= 1) return base
-        return base + (position.progress * base).roundToInt()
+        val added = minOf(position.index, position.length - 1) * parameters.setsAddedPerCycle
+        return parameters.baseSetCount + if (fatigueCost == FatigueCost.High) added / 2 else added
     }
+
+    private fun SetTarget.withHighFatigueReps(): SetTarget =
+        copy(
+            minReps = minOf(minReps, HIGH_FATIGUE_MAX_REPS),
+            maxReps = minOf(maxReps, HIGH_FATIGUE_MAX_REPS),
+        )
 
     private companion object {
         /** The reference's "+2–3 RIR"; the top of that, because a deload should be unmistakable. */
         const val DELOAD_RIR_INCREASE = 3
+
+        /**
+         * Past ten, a set of a heavy squat or hinge ends on breathing and technique before the
+         * muscles it is meant to train — five sets of fifteen deadlifts is the case this rules out.
+         */
+        const val HIGH_FATIGUE_MAX_REPS = 10
     }
 }
 
@@ -150,8 +167,14 @@ data class GenerationParameters(
     val startingRir: Int = DEFAULT_STARTING_RIR,
     val baseSetCount: Int = TargetDefaults.SET_COUNT,
     val mesocycle: Mesocycle = Mesocycle.Continuous,
+    val setsAddedPerCycle: Int = DEFAULT_SETS_ADDED_PER_CYCLE,
 ) {
     companion object {
         const val DEFAULT_STARTING_RIR = 3
+
+        /** One a cycle is the bottom of the reference's "one to three sets a week". */
+        const val DEFAULT_SETS_ADDED_PER_CYCLE = 1
+
+        val setsAddedPerCycleOptions = 0..3
     }
 }

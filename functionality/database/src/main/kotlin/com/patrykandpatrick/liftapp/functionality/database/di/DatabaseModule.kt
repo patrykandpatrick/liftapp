@@ -21,6 +21,7 @@ import com.patrykandpatrick.liftapp.functionality.database.migration.Migration12
 import com.patrykandpatrick.liftapp.functionality.database.migration.Migration13To14
 import com.patrykandpatrick.liftapp.functionality.database.migration.Migration14To15
 import com.patrykandpatrick.liftapp.functionality.database.migration.Migration15To16
+import com.patrykandpatrick.liftapp.functionality.database.migration.Migration16To17
 import com.patrykandpatrick.liftapp.functionality.database.migration.Migration1To12
 import com.patrykandpatrick.liftapp.functionality.database.migration.PublishedMigrations
 import com.patrykandpatrick.liftapp.functionality.database.plan.PlanDao
@@ -89,6 +90,7 @@ interface DatabaseModule {
                     Migration13To14(json),
                     Migration14To15(json),
                     Migration15To16(json),
+                    Migration16To17(),
                 )
                 .build()
 

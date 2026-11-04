@@ -1,8 +1,10 @@
 package com.patrykandpatrick.liftapp.domain.progression
 
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exerciseset.ExerciseSetGroup
 import com.patrykandpatrick.liftapp.domain.model.Name
+import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
 import com.patrykandpatrick.liftapp.domain.plan.GetActivePlanUseCase
 import com.patrykandpatrick.liftapp.domain.plan.GetPlanUseCase
@@ -139,6 +141,47 @@ class GetLoadAdviceUseCaseTest {
             assertEquals(LoadAdvice.OneMoreSession, advice[BENCH_ID]?.get(0))
         }
 
+    @Test
+    fun `A stall answered by cutting volume names the costliest lift sharing the muscle`() =
+        runTest {
+            // Four sessions standing still: questioned, deloaded, and now volume elsewhere.
+            val stalled =
+                (1L..4L).map { week ->
+                    group(load = 100.0, reps = 9, date = PLAN_START.minusWeeks(week).atTime(18, 0))
+                }
+            val others =
+                listOf(
+                    other(id = 20L, name = "Cable fly", cost = FatigueCost.Low),
+                    other(id = 21L, name = "Dips", cost = FatigueCost.Moderate),
+                    other(
+                        id = 22L,
+                        name = "Squat",
+                        cost = FatigueCost.High,
+                        muscle = Muscle.Quadriceps,
+                    ),
+                )
+
+            val advice = useCase(history = stalled).invoke(workout(others = others))
+
+            val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
+            val reason = assertIs<SuggestionReason.Stalled>(suggestion.reason)
+            assertEquals(StallEscalation.ReduceVolumeElsewhere, reason.step)
+            assertEquals(Name.Raw("Dips"), reason.cutFirst)
+        }
+
+    private fun other(id: Long, name: String, cost: FatigueCost, muscle: Muscle = Muscle.Chest) =
+        Workout.Exercise(
+            id = id,
+            name = Name.Raw(name),
+            exerciseType = ExerciseType.Weight,
+            mainMuscles = listOf(muscle),
+            secondaryMuscles = emptyList(),
+            tertiaryMuscles = emptyList(),
+            goal = Workout.Goal.default,
+            sets = emptyList(),
+            fatigueCost = cost,
+        )
+
     private suspend fun useCase(
         history: List<ExerciseSetGroup> = emptyList(),
         deloadEveryCycles: Int? = null,
@@ -182,6 +225,7 @@ class GetLoadAdviceUseCaseTest {
         endDate: LocalDateTime? = null,
         exerciseType: ExerciseType = ExerciseType.Weight,
         goal: Workout.Goal = Workout.Goal.default,
+        others: List<Workout.Exercise> = emptyList(),
     ) =
         Workout(
             id = 1L,
@@ -196,14 +240,14 @@ class GetLoadAdviceUseCaseTest {
                         id = BENCH_ID,
                         name = Name.Raw("Bench press"),
                         exerciseType = exerciseType,
-                        mainMuscles = emptyList(),
+                        mainMuscles = listOf(Muscle.Chest),
                         secondaryMuscles = emptyList(),
                         tertiaryMuscles = emptyList(),
                         goal = goal,
                         sets = emptyList(),
                         loadIncrement = 2.5,
                     )
-                ),
+                ) + others,
         )
 
     private fun twoSessions() =

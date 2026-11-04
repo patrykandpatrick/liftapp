@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import com.patrykandpatrick.liftapp.domain.Constants.Database.ID_NOT_SET
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exercise.ProgressionPolicy
 import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
@@ -28,6 +29,8 @@ data class ExerciseEntity(
     val progressionPolicy: ProgressionPolicy = ProgressionPolicy.DoubleProgression,
     /** The equipment's smallest step, in kilograms. */
     @ColumnInfo(name = "exercise_load_increment") val loadIncrement: Double? = null,
+    /** Null follows the role, so a reclassified exercise takes the cost its new role implies. */
+    @ColumnInfo(name = "exercise_fatigue_cost") val fatigueCost: FatigueCost? = null,
 ) {
 
     /**
@@ -43,5 +46,6 @@ data class ExerciseEntity(
         @ColumnInfo(name = "exercise_tertiary_muscles") val tertiaryMuscles: List<Muscle>,
         @ColumnInfo(name = "exercise_role") val role: ExerciseRole?,
         @ColumnInfo(name = "exercise_progression_policy") val progressionPolicy: ProgressionPolicy,
+        @ColumnInfo(name = "exercise_fatigue_cost") val fatigueCost: FatigueCost?,
     )
 }

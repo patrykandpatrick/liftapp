@@ -17,5 +17,6 @@ class StateToExerciseInsertMapper @Inject constructor() :
             tertiaryMuscles = input.tertiaryMuscles,
             role = input.role,
             progressionPolicy = input.progressionPolicy,
+            fatigueCost = input.fatigueCost,
         )
 }

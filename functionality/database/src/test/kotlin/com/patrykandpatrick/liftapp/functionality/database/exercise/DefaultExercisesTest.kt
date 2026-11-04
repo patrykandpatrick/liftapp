@@ -3,6 +3,7 @@ package com.patrykandpatrick.liftapp.functionality.database.exercise
 import com.patrykandpatrick.liftapp.domain.exercise.Exercise
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
 import com.patrykandpatrick.liftapp.domain.exercise.ProgressionPolicy
 import com.patrykandpatrick.liftapp.domain.exercise.carriesLoad
 import com.patrykandpatrick.liftapp.domain.exercise.hasRole
@@ -10,6 +11,7 @@ import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.functionality.database.string.ExerciseStringResource
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -131,6 +133,54 @@ class DefaultExercisesTest {
             assertEquals(listOf(Muscle.Lats), exercise.mainMuscles, "${exercise.name}")
             assertTrue(Muscle.Biceps in exercise.secondaryMuscles, "${exercise.name}")
         }
+    }
+
+    @Test
+    fun `The heavy hinges cost the most to recover from, whatever their role`() {
+        listOf(
+                ExerciseStringResource.Deadlift,
+                ExerciseStringResource.Squats,
+                ExerciseStringResource.GoodMornings,
+                ExerciseStringResource.RomanianDeadlift,
+            )
+            .map(::seeded)
+            .forEach { exercise ->
+                assertEquals(
+                    FatigueCost.High,
+                    FatigueCost.of(exercise.fatigueCost, exercise.role),
+                    "${exercise.name}",
+                )
+            }
+    }
+
+    @Test
+    fun `A machine compound and a push-up cost little, whatever their role`() {
+        listOf(
+                ExerciseStringResource.LatPulldown,
+                ExerciseStringResource.SeatedRows,
+                ExerciseStringResource.DiamondPushUps,
+            )
+            .map(::seeded)
+            .forEach { exercise ->
+                assertEquals(
+                    FatigueCost.Low,
+                    FatigueCost.of(exercise.fatigueCost, exercise.role),
+                    "${exercise.name}",
+                )
+            }
+    }
+
+    @Test
+    fun `A fatigue cost is stored only where the role would get it wrong`() {
+        exercises
+            .filter { it.fatigueCost != null }
+            .forEach { exercise ->
+                assertNotEquals(
+                    FatigueCost.of(null, exercise.role),
+                    exercise.fatigueCost,
+                    "${exercise.name} stores what its role already implies.",
+                )
+            }
     }
 
     @Test
