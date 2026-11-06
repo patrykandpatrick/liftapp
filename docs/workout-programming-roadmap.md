@@ -20,6 +20,7 @@ chooses, slowed for the lifts that cost most to recover from.
 | The load suggestion on screen | **Done**, `5bd1c573`, no schema |
 | Per-set targets, and a load as a share of 1RM | **Done**, `d4a2ded9`, no schema |
 | Fatigue cost and a chosen set ramp | **Done**, `2c7426a9`, schema 17 |
+| Early version-1 development databases | **Done**, `Migration1To12`, no schema |
 
 Each shipped phase keeps its section below, with what actually happened recorded at the top of it
 and the follow-up fixes named there. The plan is left as written underneath: where the two
@@ -30,20 +31,24 @@ disagree, the note is what is true.
 Everything Part 5 of the reference asks for exists. What is left is finishing, in rough order of
 what a user would notice first:
 
-1. **None of the screens built since Phase 7 has been seen on a device.** The load suggestion in
-   the target card, the per-set targets editor and its percentage field, the planned-but-untrained
-   rows on the volume screen, the configurator's starting sets, set growth and warnings, and the
-   recovery-cost picker are covered by unit tests and a debug build and nothing else. The one
-   device tried hit item 2 first.
+1. **Most screens built since Phase 7 have now been seen, on an emulator.** The load suggestion
+   and its reason, the target card, the per-set targets editor with a percentage, the planned rows
+   on the volume screen, and the configurator's warning all rendered and behaved. Not yet seen: the
+   recovery-cost picker, the "Rebuild every target" checkbox, a deload week or any cycle after the
+   first, and a stall, since none of those can be reached without moving the date. The default
+   settings also trigger the heavy-volume warning at once (twelve muscles, lats at 61 sets a week)
+   and still warn at +0 sets a cycle; whether the thresholds are too eager is a judgement call
+   nobody has made.
 
-2. **A development database from before the routine-item rework crashes on upgrade.**
-   `Migration1To12` assumes a version 1 database already has the version 12 shape, which holds for
-   development installs from just before the version was raised and not for older ones. An install
-   still holding `exercise_with_routine`, `workout_with_exercise` and `goal` reaches
-   `Migration14To15` and fails on `no such table: exercise_with_routine_item`. Only the `.dev` build
-   can hold such a database — the published app upgrades from version 11 — but it stops that build
-   opening at all. One decision, three ways out: clear the install's data, migrate the older shape
-   properly, or detect it and recreate the database.
+2. **Fixed: a development database from before the routine-item rework crashed on upgrade.**
+   Version 1 held two shapes over the rewrite's early life. `Migration1To12` assumed the later one,
+   so an install still holding `exercise_with_routine`, `workout_with_exercise` and a (plan,
+   routine) `plan_item` key failed on `no such table: exercise_with_routine_item`. It now detects the
+   early shape and converts it: routine items, workout items, `routine_order_index`,
+   `exercise_set_notes`, the `plan_item` key and the `routine_with_exercise_names` view. Tested by
+   `Migration1To12Test` against the schema of a real device, and by upgrading that device, which
+   reached version 17 with every row intact. The numbering uses a correlated `COUNT` because the
+   minimum SDK's SQLite has no window functions.
 
 3. **Targets edited by hand are never checked.** The volume and heavy-day warnings run in the
    configurator, against what the generator would write. The targets editor can take a muscle to
@@ -70,6 +75,10 @@ what a user would notice first:
 7. **The configurator's check reads the whole plan when there are no deloads.** A plan with blocks
    is checked through its first, since the rest repeat it; one without is generated in full on
    every keystroke. Nothing at an ordinary length notices, but a plan of hundreds of cycles would.
+
+Found on the emulator and fixed: a muscle with under one whole set logged read "Under 1 set" and
+dropped the plan's figure beside it, so lats planned at 32 sets showed no plan at all. It now reads
+"Under 1 of 32 sets".
 
 ### Accepted, and recorded where they were decided
 

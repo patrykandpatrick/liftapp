@@ -70,6 +70,12 @@ fun MuscleVolumeRow(
             LiftAppText(
                 text =
                     when {
+                        sets == 0 && volume[muscle] > 0 && planned != null ->
+                            stringResource(
+                                R.string.muscle_volume_under_one_set_of_planned,
+                                planned,
+                                pluralStringResource(R.plurals.set_count, planned),
+                            )
                         sets == 0 && volume[muscle] > 0 ->
                             stringResource(R.string.muscle_volume_under_one_set)
                         planned != null ->
