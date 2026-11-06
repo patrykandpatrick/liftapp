@@ -38,9 +38,7 @@ fun <T> ListTextField(
         selectedItems = listOf(selectedItem),
         items = items,
         getItemText = getItemText,
-        getItemsText = { collection ->
-            collection.firstOrNull()?.let { getItemText(it) }.orEmpty()
-        },
+        getItemsText = { getItemText(selectedItem) },
         label = label,
         onClick = onClick,
         modifier = modifier,

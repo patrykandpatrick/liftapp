@@ -31,14 +31,16 @@ disagree, the note is what is true.
 Everything Part 5 of the reference asks for exists. What is left is finishing, in rough order of
 what a user would notice first:
 
-1. **Most screens built since Phase 7 have now been seen, on an emulator.** The load suggestion
-   and its reason, the target card, the per-set targets editor with a percentage, the planned rows
-   on the volume screen, and the configurator's warning all rendered and behaved. Not yet seen: the
-   recovery-cost picker, the "Rebuild every target" checkbox, a deload week or any cycle after the
-   first, and a stall, since none of those can be reached without moving the date. The default
-   settings also trigger the heavy-volume warning at once (twelve muscles, lats at 61 sets a week)
-   and still warn at +0 sets a cycle; whether the thresholds are too eager is a judgement call
-   nobody has made.
+1. **Nearly every screen built since Phase 7 has now been seen, on an emulator.** The load
+   suggestion and its reason, the target card, the per-set targets editor with a percentage, the
+   planned rows on the volume screen, the configurator's warnings, the recovery-cost picker, and
+   the rebuild checkbox all behaved: a cost set to High persisted and slowed that lift's ramp to
+   half pace (5 sets at cycle 3 against 7 for a Low one, +2 a cycle), and a rebuild discarded a
+   hand-set 79% while a save without it kept it. Not yet seen: a deload week or any block after the
+   first, and a stall, which need the date moved or workout history seeded. The default settings
+   also trigger the heavy-volume warning at once (twelve muscles, lats at 61 sets a week) and
+   still warn at +0 sets a cycle; whether the thresholds are too eager is a judgement call
+   nobody has made. Tapping the rebuild checkbox's label does not toggle it; only the box does.
 
 2. **Fixed: a development database from before the routine-item rework crashed on upgrade.**
    Version 1 held two shapes over the rewrite's early life. `Migration1To12` assumed the later one,
@@ -78,7 +80,9 @@ what a user would notice first:
 
 Found on the emulator and fixed: a muscle with under one whole set logged read "Under 1 set" and
 dropped the plan's figure beside it, so lats planned at 32 sets showed no plan at all. It now reads
-"Under 1 of 32 sets".
+"Under 1 of 32 sets". Also found there: the recovery-cost field of an exercise left to follow its
+role rendered blank instead of "From role (Moderate)", because the single-select `ListTextField`
+skipped its text for a null selection; fixed.
 
 ### Accepted, and recorded where they were decided
 
