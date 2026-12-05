@@ -470,16 +470,20 @@ inverse, so it is solved by iteration.
 ### Volume accounting
 
 [`Exercise`][ex] already carries `primaryMuscles`, `secondaryMuscles` and `tertiaryMuscles`. A set
-is credited to every muscle its exercise names, discounted by how much of the movement that muscle
-does:
+is credited to the muscles that move the load, discounted by how much of the movement each does:
 
 ```kotlin
 // Fractional weights are a convention, not a measured quantity.
 // Counting only primary muscles badly underestimates biceps, triceps, and rear delts.
 private const val DIRECT = 1.0
 private const val INDIRECT = 0.5
-private const val MINOR = 0.25
 ```
+
+A **main** muscle is one the exercise trains, a **secondary** one helps move the load, and a
+**tertiary** one only holds or steadies — the lats in a deadlift, the forearms in a pull-up. A
+tertiary muscle earns no volume; the tier exists so the body diagram can still draw it. It used to
+earn a quarter, which across a whole week added up to muscles reading as heavily trained that had
+done little but brace.
 
 Sum `sets × weight` per muscle and compare against the landmarks in Part 1. Present it as a band,
 not a number — the input precision does not justify one decimal place. `MuscleVolume` is that fold,
@@ -499,6 +503,11 @@ adaptive band on an arm that had done six. The seven bench variants and the two 
 name only the prime mover and take the assistant at `INDIRECT`. Dips, diamond push-ups, the squat,
 the deadlifts and the rows still name two or three, because those movements genuinely share the
 work; **main is for a muscle the exercise trains, not one it merely uses.**
+
+Schema 18 applied the same rule one tier down, across 41 of the seeded exercises: grips, braces and
+muscles held at a fixed length moved to tertiary, and the biceps and rear delts in the rows moved
+from main to secondary. `Migration17To18` carries it to existing installs, rewriting only a built-in
+exercise whose lists still match something the app shipped.
 
 Cardio is excluded. The landmarks count working sets of resistance training, and a five-kilometre
 run is not one set of quadriceps — counting it as one would put every runner over the ceiling on

@@ -21,6 +21,7 @@ chooses, slowed for the lifts that cost most to recover from.
 | Per-set targets, and a load as a share of 1RM | **Done**, `d4a2ded9`, no schema |
 | Fatigue cost and a chosen set ramp | **Done**, `2c7426a9`, schema 17 |
 | Early version-1 development databases | **Done**, `Migration1To12`, no schema |
+| Muscle tiers and volume credit | **Done**, `Migration17To18`, schema 18 |
 
 Each shipped phase keeps its section below, with what actually happened recorded at the top of it
 and the follow-up fixes named there. The plan is left as written underneath: where the two
@@ -40,8 +41,12 @@ what a user would notice first:
    block and every step of the stall ladder, by moving the emulator's clock and seeding history.
    The default settings
    also trigger the heavy-volume warning at once (twelve muscles, lats at 61 sets a week) and
-   still warn at +0 sets a cycle; whether the thresholds are too eager is a judgement call
-   nobody has made. Tapping the rebuild checkbox's label does not toggle it; only the box does.
+   still warn at +0 sets a cycle. Part of that was inflated muscle credit, fixed since: re-tiering
+   the catalog and counting nothing for a tertiary muscle took that plan from 12 muscles to 10 at
+   its peak and from 7 to 4 in its first cycle, with lats going from 61 sets a week to 42. What is
+   left mostly follows from eight-exercise routines ramping from 3 sets to 6, each run 2.3 times a
+   week; whether the thresholds or the default starting sets are too eager is still undecided.
+   Tapping the rebuild checkbox's label does not toggle it; only the box does.
 
 2. **Fixed: a development database from before the routine-item rework crashed on upgrade.**
    Version 1 held two shapes over the rewrite's early life. `Migration1To12` assumed the later one,
@@ -500,7 +505,7 @@ is the only time-windowed aggregation in the app: it takes `today.atStartOfWeek(
 queries `GetPastWorkoutsInRangeContract`, and folds `workout.exercises → sets.filter { isCompleted }`.
 The exercise and its muscle lists are in scope at the accumulation point, so the change is
 `Double` → `Map<Muscle, Double>` plus Part 4's fractional weights (`DIRECT 1.0`, `INDIRECT 0.5`,
-`MINOR 0.25`).
+`MINOR 0.25`, since dropped: a tertiary muscle now earns nothing).
 
 Three traps:
 
@@ -924,10 +929,12 @@ but restoring an older archive writes new columns at their SQL default, so prefe
 honest about being unknown. Run `./gradlew testDebug ktfmtCheck detektCheck` per phase, and
 `./gradlew -p build-logic :convention:ktfmtCheck` if a convention plugin is touched.
 
-**Schemas 13 through 17 are unreleased** — `v0.12.0`, the latest tag, is at schema 12. Until a
-release carries them, a correction to the seeded catalog can ride the replay of `DefaultExercises`
-that `Migration13To14` and `Migration16To17` already make, as `e1027b4d` and `d4a2ded9` did; after
-it, each needs a version and a migration of its own.
+**The app is released, so a correction to the seeded catalog needs a version and a migration of its
+own.** `Migration13To14` and `Migration16To17` replay the live `DefaultExercises`, which only reaches
+an install that has yet to pass them. `Migration17To18` is the pattern for the rest: frozen before
+and after lists, applied only to a row the user has not edited. Two limits: an edit that happens to
+equal a list the app once shipped is overwritten, and restoring an archive made before the migration
+brings its old lists back.
 
 `detektCheck` was red on this branch from `0e16f4ce` to `2cfa71c5`: two DAO tests gave their
 teardown an expression body returning `Unit`, which `ImplicitUnitReturnType` rejects. Worth

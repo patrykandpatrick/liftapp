@@ -9,18 +9,20 @@ import org.junit.Test
 class MuscleVolumeTest {
 
     @Test
-    fun `Each tier is credited at its own fraction`() {
-        val volume =
-            MuscleVolume.of(
-                sets = 4,
-                primaryMuscles = listOf(Muscle.Chest),
-                secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = listOf(Muscle.FrontDelts),
-            )
+    fun `A main muscle takes a whole set, a secondary half and a tertiary none`() {
+        val container =
+            object : MuscleContainer {
+                override val primaryMuscles = listOf(Muscle.Chest)
+                override val secondaryMuscles = listOf(Muscle.Triceps)
+                override val tertiaryMuscles = listOf(Muscle.FrontDelts)
+            }
+
+        val volume = MuscleVolume.of(sets = 4, muscles = container)
 
         assertEquals(4.0, volume[Muscle.Chest])
         assertEquals(2.0, volume[Muscle.Triceps])
-        assertEquals(1.0, volume[Muscle.FrontDelts])
+        assertEquals(0.0, volume[Muscle.FrontDelts])
+        assertTrue(Muscle.FrontDelts in volume.untrainedMuscles)
     }
 
     @Test
@@ -30,7 +32,6 @@ class MuscleVolumeTest {
                 sets = 4,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
 
         assertEquals(0.0, volume[Muscle.Lats])
@@ -44,7 +45,6 @@ class MuscleVolumeTest {
                 sets = 2,
                 primaryMuscles = listOf(Muscle.Lats),
                 secondaryMuscles = listOf(Muscle.Lats, Muscle.Biceps),
-                tertiaryMuscles = listOf(Muscle.Lats),
             )
 
         assertEquals(2.0, volume[Muscle.Lats])
@@ -58,7 +58,6 @@ class MuscleVolumeTest {
                 sets = 0,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
 
         assertEquals(MuscleVolume.Empty, volume)
@@ -74,14 +73,12 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = listOf(Muscle.FrontDelts, Muscle.Triceps),
-                tertiaryMuscles = emptyList(),
             )
         val overheadPress =
             MuscleVolume.of(
                 sets = 3,
                 primaryMuscles = listOf(Muscle.FrontDelts),
                 secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = listOf(Muscle.SideDelts),
             )
 
         val volume = bench + overheadPress
@@ -89,7 +86,6 @@ class MuscleVolumeTest {
         assertEquals(3.0, volume[Muscle.Chest])
         assertEquals(4.5, volume[Muscle.FrontDelts])
         assertEquals(3.0, volume[Muscle.Triceps])
-        assertEquals(0.75, volume[Muscle.SideDelts])
     }
 
     @Test
@@ -99,7 +95,6 @@ class MuscleVolumeTest {
                 sets = 1,
                 primaryMuscles = listOf(Muscle.Quadriceps),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
 
         assertEquals(volume, volume + MuscleVolume.Empty)
@@ -114,10 +109,9 @@ class MuscleVolumeTest {
                 sets = 4,
                 primaryMuscles = listOf(Muscle.Quadriceps),
                 secondaryMuscles = listOf(Muscle.Glutes),
-                tertiaryMuscles = listOf(Muscle.Calves),
             )
 
-        assertEquals(listOf(Muscle.Quadriceps, Muscle.Glutes, Muscle.Calves), volume.workedMuscles)
+        assertEquals(listOf(Muscle.Quadriceps, Muscle.Glutes), volume.workedMuscles)
     }
 
     @Test
@@ -127,7 +121,6 @@ class MuscleVolumeTest {
                 sets = 2,
                 primaryMuscles = listOf(Muscle.Triceps, Muscle.Chest, Muscle.FrontDelts),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
 
         assertEquals(
@@ -143,7 +136,6 @@ class MuscleVolumeTest {
                 sets = 9,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = emptyList(),
             )
 
         assertEquals(volume, volume.perWeek(days = 7))
@@ -156,7 +148,6 @@ class MuscleVolumeTest {
                 sets = 12,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = emptyList(),
             )
 
         // Four weeks to the day, so a fortnight's worth of chest work reads as three sets a week.
@@ -173,7 +164,6 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = listOf(Muscle.Lats),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
 
         // Three sets across three days is three sets, not the twenty-one a week at that rate
@@ -206,7 +196,6 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = container.primaryMuscles,
                 secondaryMuscles = container.secondaryMuscles,
-                tertiaryMuscles = container.tertiaryMuscles,
             ),
             MuscleVolume.of(sets = 3, muscles = container),
         )
@@ -219,7 +208,6 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = emptyList(),
             )
 
         val untrained = volume.untrainedMuscles
@@ -236,7 +224,6 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = listOf(Muscle.Lats),
                 secondaryMuscles = listOf(Muscle.Biceps),
-                tertiaryMuscles = emptyList(),
             )
 
         val all = volume.workedMuscles + volume.untrainedMuscles
@@ -257,38 +244,33 @@ class MuscleVolumeTest {
                 sets = 3,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = emptyList(),
-                tertiaryMuscles = emptyList(),
             )
         val planned =
             MuscleVolume.of(
                 sets = 12,
                 primaryMuscles = listOf(Muscle.Chest, Muscle.Lats),
                 secondaryMuscles = listOf(Muscle.Biceps),
-                // A quarter of twelve rounds to three; a quarter of one would round to nothing.
-                tertiaryMuscles = listOf(Muscle.Forearms),
             ) +
+                // Half a set over a four-week cycle rounds to nothing a week.
                 MuscleVolume.of(
-                    sets = 1,
-                    primaryMuscles = emptyList(),
-                    secondaryMuscles = emptyList(),
-                    tertiaryMuscles = listOf(Muscle.Calves),
-                )
+                        sets = 1,
+                        primaryMuscles = emptyList(),
+                        secondaryMuscles = listOf(Muscle.Calves),
+                    )
+                    .perWeek(days = 28)
 
-        assertEquals(
-            listOf(Muscle.Lats, Muscle.Biceps, Muscle.Forearms),
-            logged.untrainedAgainst(planned),
-        )
+        assertEquals(listOf(Muscle.Lats, Muscle.Biceps), logged.untrainedAgainst(planned))
     }
 
     @Test
     fun `Work too slight to round up to a set still counts as trained`() {
         val volume =
             MuscleVolume.of(
-                sets = 1,
-                primaryMuscles = emptyList(),
-                secondaryMuscles = emptyList(),
-                tertiaryMuscles = listOf(Muscle.Forearms),
-            )
+                    sets = 1,
+                    primaryMuscles = emptyList(),
+                    secondaryMuscles = listOf(Muscle.Forearms),
+                )
+                .perWeek(days = 28)
 
         assertEquals(0, volume.wholeSetsOf(Muscle.Forearms))
         assertFalse(Muscle.Forearms in volume.untrainedMuscles)

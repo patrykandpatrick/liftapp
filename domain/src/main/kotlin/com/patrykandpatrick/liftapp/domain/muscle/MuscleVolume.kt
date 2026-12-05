@@ -5,7 +5,8 @@ import kotlin.math.roundToInt
 
 /**
  * Working sets credited to each muscle over a window of training, discounted by tier: [DIRECT] for
- * a primary muscle, [INDIRECT] for a secondary, [MINOR] for a tertiary.
+ * a primary muscle, [INDIRECT] for a secondary. A tertiary muscle only holds or steadies, so it
+ * earns nothing; the tier exists for the body diagram.
  *
  * The fractions are a convention, not a measurement, so only [wholeSetsOf] and [bandOf] are fit to
  * show a user; [get] is for the next fold.
@@ -48,7 +49,7 @@ value class MuscleVolume private constructor(val setsPerMuscle: Map<Muscle, Doub
 
     operator fun get(muscle: Muscle): Double = setsPerMuscle[muscle] ?: 0.0
 
-    /** A quarter of a set is an artefact of the fractional credits, not a set anybody did. */
+    /** A fraction of a set is an artefact of the fractional credits, not a set anybody did. */
     fun wholeSetsOf(muscle: Muscle): Int = this[muscle].roundToInt()
 
     /** Read off [wholeSetsOf] so the band can never contradict the count shown beside it. */
@@ -103,7 +104,6 @@ value class MuscleVolume private constructor(val setsPerMuscle: Map<Muscle, Doub
 
         const val DIRECT = 1.0
         const val INDIRECT = 0.5
-        const val MINOR = 0.25
 
         /**
          * A muscle named in more than one tier is credited once, at its highest: the lists are
@@ -113,13 +113,11 @@ value class MuscleVolume private constructor(val setsPerMuscle: Map<Muscle, Doub
             sets: Int,
             primaryMuscles: Collection<Muscle>,
             secondaryMuscles: Collection<Muscle>,
-            tertiaryMuscles: Collection<Muscle>,
         ): MuscleVolume {
             if (sets <= 0) return Empty
             val setCount = sets.toDouble()
             return MuscleVolume(
                 buildMap {
-                    tertiaryMuscles.forEach { muscle -> put(muscle, setCount * MINOR) }
                     secondaryMuscles.forEach { muscle -> put(muscle, setCount * INDIRECT) }
                     primaryMuscles.forEach { muscle -> put(muscle, setCount * DIRECT) }
                 }
@@ -131,7 +129,6 @@ value class MuscleVolume private constructor(val setsPerMuscle: Map<Muscle, Doub
                 sets = sets,
                 primaryMuscles = muscles.primaryMuscles,
                 secondaryMuscles = muscles.secondaryMuscles,
-                tertiaryMuscles = muscles.tertiaryMuscles,
             )
     }
 }

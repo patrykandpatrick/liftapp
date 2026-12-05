@@ -13,29 +13,24 @@ val PreviewMuscleVolume: MuscleVolume =
         sets = 10,
         primaryMuscles = listOf(Muscle.Chest),
         secondaryMuscles = listOf(Muscle.FrontDelts, Muscle.Triceps),
-        tertiaryMuscles = emptyList(),
     ) +
         MuscleVolume.of(
             sets = 8,
             primaryMuscles = listOf(Muscle.Triceps),
             secondaryMuscles = listOf(Muscle.Chest),
-            tertiaryMuscles = listOf(Muscle.FrontDelts),
         ) +
         MuscleVolume.of(
             sets = 8,
             primaryMuscles = listOf(Muscle.Triceps),
             secondaryMuscles = listOf(Muscle.FrontDelts),
-            tertiaryMuscles = emptyList(),
         ) +
         MuscleVolume.of(
             sets = 10,
             primaryMuscles = listOf(Muscle.Lats),
             secondaryMuscles = listOf(Muscle.Biceps),
-            tertiaryMuscles = listOf(Muscle.RearDelts, Muscle.Forearms),
         ) +
         MuscleVolume.of(
             sets = 9,
             primaryMuscles = listOf(Muscle.Quadriceps),
             secondaryMuscles = listOf(Muscle.Glutes),
-            tertiaryMuscles = listOf(Muscle.Hamstrings, Muscle.Calves),
         )

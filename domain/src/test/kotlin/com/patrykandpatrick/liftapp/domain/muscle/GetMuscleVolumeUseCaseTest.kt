@@ -37,7 +37,7 @@ class GetMuscleVolumeUseCaseTest {
         assertEquals(4.0, volume[Muscle.Chest])
         assertEquals(2.0, volume[Muscle.Triceps])
         assertEquals(2.0, volume[Muscle.FrontDelts])
-        assertEquals(1.0, volume[Muscle.Abs])
+        assertEquals(0.0, volume[Muscle.Abs])
         assertEquals(0.0, volume[Muscle.Lats])
     }
 

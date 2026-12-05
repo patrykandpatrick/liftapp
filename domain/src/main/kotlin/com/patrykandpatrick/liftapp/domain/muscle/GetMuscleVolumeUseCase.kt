@@ -44,7 +44,6 @@ constructor(private val getPastWorkouts: GetPastWorkoutsInRangeContract) {
                 sets = sets.count { set -> set.isCompleted },
                 primaryMuscles = mainMuscles,
                 secondaryMuscles = secondaryMuscles,
-                tertiaryMuscles = tertiaryMuscles,
             )
         }
 }

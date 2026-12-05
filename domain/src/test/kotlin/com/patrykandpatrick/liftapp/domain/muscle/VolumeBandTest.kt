@@ -35,14 +35,13 @@ class VolumeBandTest {
 
     @Test
     fun `A band never contradicts the set count shown beside it`() {
-        // Five and three quarter sets is reported as six, so it has to read as six sets' worth of
+        // Five and a half sets is reported as six, so it has to read as six sets' worth of
         // stimulus as well.
         val volume =
             MuscleVolume.of(
-                sets = 23,
+                sets = 11,
                 primaryMuscles = emptyList(),
-                secondaryMuscles = emptyList(),
-                tertiaryMuscles = listOf(Muscle.RearDelts),
+                secondaryMuscles = listOf(Muscle.RearDelts),
             )
 
         assertEquals(6, volume.wholeSetsOf(Muscle.RearDelts))
@@ -56,7 +55,6 @@ class VolumeBandTest {
                 sets = 12,
                 primaryMuscles = listOf(Muscle.Chest),
                 secondaryMuscles = listOf(Muscle.Triceps),
-                tertiaryMuscles = emptyList(),
             )
 
         // Twelve sets of bench: the chest is in the productive band, and the triceps get half

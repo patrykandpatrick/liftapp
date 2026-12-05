@@ -73,7 +73,7 @@ class Migration1To12Test {
         createEarlyDatabase()
         return helper.runMigrationsAndValidate(
             DB_NAME,
-            17,
+            18,
             true,
             Migration1To12,
             Migration12To13,
@@ -81,6 +81,7 @@ class Migration1To12Test {
             Migration14To15(json),
             Migration15To16(json),
             Migration16To17(),
+            Migration17To18(json),
         )
     }
 
