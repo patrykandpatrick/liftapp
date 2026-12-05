@@ -10,6 +10,7 @@ import com.patrykandpatrick.liftapp.domain.datastore.Preference
 import com.patrykandpatrick.liftapp.domain.date.GetFirstDayOfWeekUseCase
 import com.patrykandpatrick.liftapp.domain.di.PreferenceQualifier
 import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
+import com.patrykandpatrick.liftapp.domain.plan.PlanSettings
 import com.patrykandpatrick.liftapp.domain.preference.PreferenceRepository
 import com.patrykandpatrick.liftapp.domain.unit.GetPreferredMassUnitUseCase
 import com.patrykandpatrick.liftapp.domain.unit.LongDistanceUnit
@@ -76,6 +77,12 @@ interface PreferenceModule {
         fun provideActivePlanIDPreference(
             repository: PreferenceRepository
         ): Preference<ActivePlan?> = repository.activePlan
+
+        @Provides
+        @PreferenceQualifier.PlanSettings
+        fun providePlanSettingsPreference(
+            repository: PreferenceRepository
+        ): Preference<Map<Long, @JvmSuppressWildcards PlanSettings>> = repository.planSettings
 
         @Provides
         @PreferenceQualifier.Is24H

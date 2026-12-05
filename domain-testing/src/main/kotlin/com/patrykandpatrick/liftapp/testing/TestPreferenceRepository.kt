@@ -4,6 +4,7 @@ import com.patrykandpatrick.liftapp.domain.datastore.Preference
 import com.patrykandpatrick.liftapp.domain.date.HourFormat
 import com.patrykandpatrick.liftapp.domain.model.AllPreferences
 import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
+import com.patrykandpatrick.liftapp.domain.plan.PlanSettings
 import com.patrykandpatrick.liftapp.domain.preference.PreferenceRepository
 import com.patrykandpatrick.liftapp.domain.theme.Theme
 import com.patrykandpatrick.liftapp.domain.unit.LongDistanceUnit
@@ -65,6 +66,8 @@ class TestPreferenceRepository(
     override val goalInfoVisible: Preference<Boolean> = preference(true)
 
     override val activePlan: Preference<ActivePlan?> = preference(null)
+
+    override val planSettings: Preference<Map<Long, PlanSettings>> = preference(emptyMap())
 
     override val allPreferences: Flow<AllPreferences> =
         combine(

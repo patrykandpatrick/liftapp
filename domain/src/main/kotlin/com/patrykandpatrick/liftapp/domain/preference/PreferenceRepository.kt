@@ -4,6 +4,7 @@ import com.patrykandpatrick.liftapp.domain.datastore.Preference
 import com.patrykandpatrick.liftapp.domain.date.HourFormat
 import com.patrykandpatrick.liftapp.domain.model.AllPreferences
 import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
+import com.patrykandpatrick.liftapp.domain.plan.PlanSettings
 import com.patrykandpatrick.liftapp.domain.theme.Theme
 import com.patrykandpatrick.liftapp.domain.unit.LongDistanceUnit
 import com.patrykandpatrick.liftapp.domain.unit.MassUnit
@@ -25,6 +26,9 @@ interface PreferenceRepository {
     val goalInfoVisible: Preference<Boolean>
 
     val activePlan: Preference<ActivePlan?>
+
+    /** Keyed by plan ID. */
+    val planSettings: Preference<Map<Long, PlanSettings>>
 
     val is24H: StateFlow<Boolean>
 

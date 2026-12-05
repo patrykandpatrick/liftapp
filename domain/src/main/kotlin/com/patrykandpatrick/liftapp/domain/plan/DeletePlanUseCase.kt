@@ -15,11 +15,14 @@ class DeletePlanUseCase
 constructor(
     private val deletePlanContract: DeletePlanContract,
     @param:PreferenceQualifier.ActivePlan private val activePlan: Preference<ActivePlan?>,
+    @param:PreferenceQualifier.PlanSettings
+    private val planSettings: Preference<Map<Long, PlanSettings>>,
 ) {
     suspend operator fun invoke(id: Long) {
         withContext(NonCancellable) {
             deletePlanContract.deletePlan(id)
             activePlan.update { selectedPlan -> selectedPlan?.takeUnless { it.planID == id } }
+            planSettings.update { it - id }
         }
     }
 }

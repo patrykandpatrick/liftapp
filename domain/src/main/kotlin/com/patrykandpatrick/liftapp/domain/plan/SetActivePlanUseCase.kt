@@ -9,7 +9,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * Starts a plan: records it as active, lays out its days, and writes out its prescription.
+ * Starts a plan: records it as active along with the settings it was given, lays out its days, and
+ * writes out its prescription.
  *
  * [rebuildTargets] decides what happens to a plan that already has one. Off, generation only fills
  * the gaps, so a plan reconfigured to start on a different date keeps every target the user edited.
@@ -21,6 +22,7 @@ class SetActivePlanUseCase
 @Inject
 constructor(
     @PreferenceQualifier.ActivePlan private val activePlan: Preference<ActivePlan?>,
+    @PreferenceQualifier.PlanSettings private val planSettings: Preference<Map<Long, PlanSettings>>,
     private val addPlanItemsScheduleContract: AddPlanItemsScheduleContract,
     private val generateTargets: TargetGenerator,
     private val upsertTargets: UpsertExerciseTargetsContract,
@@ -39,6 +41,7 @@ constructor(
                 deloadEveryCycles = parameters.mesocycle.length,
             )
         )
+        planSettings.update { it + (plan.id to PlanSettings.of(parameters)) }
         addPlanItemsScheduleContract.addPlanItemsSchedule(plan, startDate, parameters.cycleCount)
         val targets = generateTargets(plan, parameters)
         if (rebuildTargets) {

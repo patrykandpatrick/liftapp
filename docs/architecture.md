@@ -161,8 +161,8 @@ seeded by [`DatabaseCallback`][callback].
 `:functionality:preference` implements `PreferenceRepository` over `DataStore<Preferences>`. The
 `Preference<T>` abstraction is [declared in `:domain`][preference] and implemented in the module's
 own `datastore/` package — it is in-repo, not a library. Enums are stored by name and richer values,
-such as `ActivePlan`, as kotlinx JSON; `legacy/` migrates the published app's `SharedPreferences` on
-first launch.
+such as `ActivePlan` and `PlanSettings`, as kotlinx JSON; `legacy/` migrates the published app's
+`SharedPreferences` on first launch.
 
 ## The backup format
 

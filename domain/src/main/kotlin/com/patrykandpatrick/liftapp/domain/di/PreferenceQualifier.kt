@@ -9,5 +9,7 @@ object PreferenceQualifier {
 
     @Qualifier annotation class ActivePlan
 
+    @Qualifier annotation class PlanSettings
+
     @Qualifier annotation class Is24H
 }

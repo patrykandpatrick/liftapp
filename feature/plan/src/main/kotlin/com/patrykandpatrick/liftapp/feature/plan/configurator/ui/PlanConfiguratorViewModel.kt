@@ -1,20 +1,21 @@
 package com.patrykandpatrick.liftapp.feature.plan.configurator.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.patrykandpatrick.liftapp.core.model.toLoadableStateFlow
 import com.patrykandpatrick.liftapp.core.text.TextFieldStateManager
-import com.patrykandpatrick.liftapp.domain.Constants
 import com.patrykandpatrick.liftapp.domain.model.Loadable
 import com.patrykandpatrick.liftapp.domain.navigation.NavigationCommander
+import com.patrykandpatrick.liftapp.domain.plan.GetPlanSettingsUseCase
 import com.patrykandpatrick.liftapp.domain.plan.GetPlanUseCase
 import com.patrykandpatrick.liftapp.domain.plan.Plan
+import com.patrykandpatrick.liftapp.domain.plan.PlanSettings
 import com.patrykandpatrick.liftapp.domain.plan.SetActivePlanUseCase
 import com.patrykandpatrick.liftapp.domain.target.CheckPlanVolumeUseCase
 import com.patrykandpatrick.liftapp.domain.target.GenerationParameters
 import com.patrykandpatrick.liftapp.domain.target.Mesocycle
 import com.patrykandpatrick.liftapp.domain.target.SetTarget
-import com.patrykandpatrick.liftapp.domain.target.TargetDefaults
 import com.patrykandpatrick.liftapp.domain.target.TrainingIntent
 import com.patrykandpatrick.liftapp.domain.text.StringProvider
 import com.patrykandpatrick.liftapp.domain.validation.validNumberHigherThanZero
@@ -29,6 +30,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
@@ -38,6 +41,8 @@ class PlanConfiguratorViewModel
 constructor(
     private val routeData: PlanConfiguratorRouteData,
     getPlanUseCase: GetPlanUseCase,
+    private val getPlanSettings: GetPlanSettingsUseCase,
+    private val savedStateHandle: SavedStateHandle,
     stringProvider: StringProvider,
     textFieldStateManager: TextFieldStateManager,
     private val navigationCommander: NavigationCommander,
@@ -55,7 +60,7 @@ constructor(
 
     private val cycleCount =
         textFieldStateManager.intTextField(
-            initialValue = Constants.TrainingPlan.DEFAULT_CYCLE_COUNT.toString(),
+            initialValue = PlanSettings.Default.cycleCount.toString(),
             validators = { validNumberHigherThanZero() },
             onValueChange = { refreshState() },
             veto = { it > MAX_CYCLE_COUNT },
@@ -63,7 +68,7 @@ constructor(
 
     private val startingRir =
         textFieldStateManager.intTextField(
-            initialValue = GenerationParameters.DEFAULT_STARTING_RIR.toString(),
+            initialValue = PlanSettings.Default.startingRir.toString(),
             onValueChange = { refreshState() },
             veto = { it !in ExerciseSet.RIR_RANGE },
         )
@@ -71,32 +76,65 @@ constructor(
     /** Zero is off: a plan short enough not to need a deload should not be given one. */
     private val deloadEveryCycles =
         textFieldStateManager.intTextField(
-            initialValue = Mesocycle.DEFAULT_LENGTH.toString(),
+            initialValue = PlanSettings.Default.deloadEveryCycles.toString(),
             onValueChange = { refreshState() },
             veto = { it < 0 || it > MAX_CYCLE_COUNT },
         )
 
     private val baseSetCount =
         textFieldStateManager.intTextField(
-            initialValue = TargetDefaults.SET_COUNT.toString(),
+            initialValue = PlanSettings.Default.baseSetCount.toString(),
             validators = { validNumberHigherThanZero() },
             onValueChange = { refreshState() },
             veto = { it < 0 || it > SetTarget.setRange.endInclusive },
         )
 
-    private var setsAddedPerCycle = GenerationParameters.DEFAULT_SETS_ADDED_PER_CYCLE
+    private var setsAddedPerCycle =
+        savedStateHandle[KEY_SETS_ADDED] ?: PlanSettings.Default.setsAddedPerCycle
+        set(value) {
+            field = value
+            savedStateHandle[KEY_SETS_ADDED] = value
+        }
 
-    private var intent = TrainingIntent.Both
+    private var intent =
+        savedStateHandle.get<String>(KEY_INTENT)?.let(TrainingIntent::valueOf)
+            ?: PlanSettings.Default.intent
+        set(value) {
+            field = value
+            savedStateHandle[KEY_INTENT] = value.name
+        }
 
     private var rebuildTargets = false
 
     private val refreshState = MutableSharedFlow<Unit>(replay = 1)
 
-    val screenState: StateFlow<Loadable<ScreenState>> =
-        getPlanUseCase
-            .getPlan(routeData.planID)
-            .combine(refreshState.onStart { emit(Unit) }) { plan, _ -> getScreenState(plan) }
-            .toLoadableStateFlow(viewModelScope)
+    val screenState: StateFlow<Loadable<ScreenState>> = flow {
+        restorePlanSettings()
+        emitAll(
+            getPlanUseCase.getPlan(routeData.planID).combine(refreshState.onStart { emit(Unit) }) {
+                plan,
+                _ ->
+                getScreenState(plan)
+            }
+        )
+    }
+        .toLoadableStateFlow(viewModelScope)
+
+    /**
+     * Fills the form from the plan's own settings, once: after that the fields hold what the user
+     * typed, which the saved state brings back by itself.
+     */
+    private suspend fun restorePlanSettings() {
+        if (savedStateHandle.get<Boolean>(KEY_SETTINGS_RESTORED) == true) return
+        val settings = getPlanSettings(routeData.planID)
+        intent = settings.intent
+        setsAddedPerCycle = settings.setsAddedPerCycle
+        cycleCount.updateValue(settings.cycleCount)
+        startingRir.updateValue(settings.startingRir)
+        deloadEveryCycles.updateValue(settings.deloadEveryCycles ?: 0)
+        baseSetCount.updateValue(settings.baseSetCount)
+        savedStateHandle[KEY_SETTINGS_RESTORED] = true
+    }
 
     private fun getScreenState(plan: Plan): ScreenState {
         val daysInCycle = plan.items.size * cycleCount.value
@@ -124,7 +162,7 @@ constructor(
     fun onAction(action: Action) {
         when (action) {
             Action.PopBackStack -> popBackStack()
-            is Action.SetIntent -> setIntent(action.intent)
+            is Action.SetIntent -> selectIntent(action.intent)
             is Action.SetSetsAddedPerCycle -> {
                 setsAddedPerCycle = action.sets
                 refreshState()
@@ -134,7 +172,7 @@ constructor(
         }
     }
 
-    private fun setIntent(intent: TrainingIntent) {
+    private fun selectIntent(intent: TrainingIntent) {
         this.intent = intent
         refreshState()
     }
@@ -172,5 +210,8 @@ constructor(
 
     private companion object {
         const val MAX_CYCLE_COUNT = 999
+        const val KEY_SETTINGS_RESTORED = "settings_restored"
+        const val KEY_INTENT = "intent"
+        const val KEY_SETS_ADDED = "sets_added_per_cycle"
     }
 }

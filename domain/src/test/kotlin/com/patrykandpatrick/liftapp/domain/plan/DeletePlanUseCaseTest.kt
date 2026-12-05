@@ -19,6 +19,7 @@ class DeletePlanUseCaseTest {
             DeletePlanUseCase(
                 deletePlanContract = DeletePlanContract { deletedPlanID = it },
                 activePlan = preferences.activePlan,
+                planSettings = preferences.planSettings,
             )
 
         useCase(activePlan.planID)
@@ -35,11 +36,28 @@ class DeletePlanUseCaseTest {
             DeletePlanUseCase(
                 deletePlanContract = DeletePlanContract {},
                 activePlan = preferences.activePlan,
+                planSettings = preferences.planSettings,
             )
 
         useCase(activePlan.planID + 1)
 
         assertEquals(activePlan, preferences.activePlan.get().first())
+    }
+
+    @Test
+    fun `Deleting a plan forgets its settings and keeps the others`() = runTest {
+        val preferences = TestPreferenceRepository()
+        preferences.planSettings.set(mapOf(1L to PlanSettings.Default, 2L to PlanSettings.Default))
+        val useCase =
+            DeletePlanUseCase(
+                deletePlanContract = DeletePlanContract {},
+                activePlan = preferences.activePlan,
+                planSettings = preferences.planSettings,
+            )
+
+        useCase(1L)
+
+        assertEquals(setOf(2L), preferences.planSettings.get().first().keys)
     }
 
     private companion object {

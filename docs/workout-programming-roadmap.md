@@ -63,13 +63,14 @@ what a user would notice first:
    forty sets a week, or stack a day with high-cost lifts, and say nothing. The same fold over a
    cycle's stored targets would warn there too.
 
-4. **The configurator does not remember what a plan was generated with.** Reopening it — to move
-   the start date, say — shows the defaults for intent, starting RIR, deload length, starting sets
-   and sets added rather than the plan's own. With gap-filling, a day added since is then
-   prescribed from those defaults, and the warnings describe the defaults rather than the plan.
-   `ActivePlan` keeps the start date, cycle count and deload length, and the configurator reads
-   none of them. Storing the rest there costs no migration, being DataStore JSON, though
-   `LegacySharedPreferencesMigrationTest` asserts that JSON exactly.
+4. **Fixed: the configurator forgot what a plan was generated with.** Reopening it showed the
+   defaults, so with gap-filling a day added since was prescribed from them, and the warnings
+   described them rather than the plan. Starting a plan now stores its settings by plan ID
+   (`PlanSettings`, DataStore JSON, so backups carry it with the other settings), and the
+   configurator opens on them. A plan started before this keeps only its length and deload from
+   `ActivePlan`. The start date is not restored, since the configurator refuses a past one. What is
+   stored is what was last saved: change the intent without rebuilding and the old targets stay,
+   while the configurator shows the new intent.
 
 5. **Too little volume is not warned about.** The configurator names a muscle that reaches 20 sets
    a week, but not one the plan leaves below maintenance at its heaviest. The volume screen shows

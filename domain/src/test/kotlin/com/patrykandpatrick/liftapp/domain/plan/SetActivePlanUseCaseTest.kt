@@ -8,6 +8,7 @@ import com.patrykandpatrick.liftapp.domain.routine.RoutineItemWithExercises
 import com.patrykandpatrick.liftapp.domain.routine.RoutineWithExercises
 import com.patrykandpatrick.liftapp.domain.target.ExerciseTarget
 import com.patrykandpatrick.liftapp.domain.target.GenerationParameters
+import com.patrykandpatrick.liftapp.domain.target.Mesocycle
 import com.patrykandpatrick.liftapp.domain.target.TargetGenerator
 import com.patrykandpatrick.liftapp.domain.target.TrainingIntent
 import com.patrykandpatrick.liftapp.domain.target.UpsertExerciseTargetsContract
@@ -32,6 +33,31 @@ class SetActivePlanUseCaseTest {
         assertEquals(PLAN_ID, active?.planID)
         assertEquals(START_DATE, active?.startDate)
         assertEquals(2, active?.cycleCount)
+    }
+
+    @Test
+    fun `Activating a plan remembers its settings beside those of other plans`() = runTest {
+        val preferences = TestPreferenceRepository()
+        preferences.planSettings.set(mapOf(OTHER_PLAN_ID to PlanSettings.Default))
+        val parameters =
+            GenerationParameters(
+                intent = TrainingIntent.Strength,
+                cycleCount = 8,
+                startingRir = 2,
+                baseSetCount = 4,
+                mesocycle = Mesocycle(4),
+                setsAddedPerCycle = 2,
+            )
+
+        useCase(preferences)(plan, START_DATE, parameters)
+
+        assertEquals(
+            mapOf(
+                OTHER_PLAN_ID to PlanSettings.Default,
+                PLAN_ID to PlanSettings(TrainingIntent.Strength, 8, 2, 4, 4, 2),
+            ),
+            preferences.planSettings.get().first(),
+        )
     }
 
     @Test
@@ -69,6 +95,7 @@ class SetActivePlanUseCaseTest {
     ) =
         SetActivePlanUseCase(
             activePlan = preferences.activePlan,
+            planSettings = preferences.planSettings,
             addPlanItemsScheduleContract = NoOpSchedule,
             generateTargets = TargetGenerator(),
             upsertTargets = writer,
@@ -100,6 +127,7 @@ class SetActivePlanUseCaseTest {
 
     private companion object {
         const val PLAN_ID = 1L
+        const val OTHER_PLAN_ID = 2L
         val START_DATE: LocalDate = LocalDate.of(2026, 9, 1)
 
         val plan =

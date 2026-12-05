@@ -66,6 +66,7 @@ class PlanCreatorViewModelTest {
                 DeletePlanUseCase(
                     deletePlanContract = DeletePlanContract {},
                     activePlan = preferences.activePlan,
+                    planSettings = preferences.planSettings,
                 ),
             getRoutineWithExercisesUseCase = GetRoutineWithExercisesUseCase { flowOf(null) },
             textFieldStateManager = textFieldStateManager,

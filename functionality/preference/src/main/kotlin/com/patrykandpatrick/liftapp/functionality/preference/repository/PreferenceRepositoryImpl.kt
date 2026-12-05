@@ -13,6 +13,7 @@ import com.patrykandpatrick.liftapp.domain.date.getDefaultFirstDayOfWeek
 import com.patrykandpatrick.liftapp.domain.di.DefaultDispatcher
 import com.patrykandpatrick.liftapp.domain.model.AllPreferences
 import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
+import com.patrykandpatrick.liftapp.domain.plan.PlanSettings
 import com.patrykandpatrick.liftapp.domain.preference.PreferenceRepository
 import com.patrykandpatrick.liftapp.domain.theme.Theme
 import com.patrykandpatrick.liftapp.domain.unit.GetPreferredMassUnitUseCase
@@ -42,6 +43,7 @@ private const val KEY_FIRST_DAY_OF_WEEK = "first_day_of_week"
 private const val KEY_THEME = "theme"
 private const val KEY_GOAL_INFO_VISIBLE = "goal_info_visible"
 private const val KEY_ACTIVE_PLAN_ID = "active_plan_id"
+private const val KEY_PLAN_SETTINGS = "plan_settings"
 
 @Singleton
 class PreferenceRepositoryImpl
@@ -85,6 +87,14 @@ constructor(
         preference(
             key = stringPreferencesKey(KEY_ACTIVE_PLAN_ID),
             defaultValue = null,
+            serialize = { json.encodeToString(it) },
+            deserialize = { json.decodeFromString(it) },
+        )
+
+    override val planSettings: Preference<Map<Long, PlanSettings>> =
+        preference(
+            key = stringPreferencesKey(KEY_PLAN_SETTINGS),
+            defaultValue = emptyMap(),
             serialize = { json.encodeToString(it) },
             deserialize = { json.decodeFromString(it) },
         )
