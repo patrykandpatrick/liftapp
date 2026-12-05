@@ -6,17 +6,18 @@ import androidx.compose.ui.res.stringResource
 import com.patrykandpatrick.liftapp.core.R
 import com.patrykandpatrick.liftapp.core.format.LocalFormatter
 import com.patrykandpatrick.liftapp.core.model.getDisplayName
-import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.progression.StallEscalation
 import com.patrykandpatrick.liftapp.domain.progression.SuggestionReason
+import com.patrykandpatrick.liftapp.domain.progression.VolumeCut
 import com.patrykandpatrick.liftapp.domain.unit.MassUnit
 import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
  * The sentence shown beside a suggested load. [mainMuscle] is the muscle a stall may be
- * over-committed elsewhere; without one the sentence says "this muscle".
+ * over-committed elsewhere when no exercise is named to cut; without one the sentence says "this
+ * muscle".
  */
 @Composable
 fun SuggestionReason.prettyString(massUnit: MassUnit, mainMuscle: Muscle?): String =
@@ -61,7 +62,7 @@ fun SuggestionReason.prettyString(massUnit: MassUnit, mainMuscle: Muscle?): Stri
                 within.prettyString(massUnit, mainMuscle),
                 weight(uncapped, massUnit),
             )
-        is SuggestionReason.Stalled -> stalled(step, sessions, mainMuscle, cutFirst)
+        is SuggestionReason.Stalled -> stalled(step, sessions, mainMuscle, cut)
         is SuggestionReason.Deload ->
             stringResource(R.string.load_suggestion_deload, weight(previousLoad, massUnit))
         is SuggestionReason.PercentOfOneRepMax ->
@@ -78,7 +79,7 @@ private fun stalled(
     step: StallEscalation,
     sessions: Int,
     mainMuscle: Muscle?,
-    cutFirst: Name?,
+    cut: VolumeCut?,
 ): String {
     val count = pluralStringResource(R.plurals.session_count, sessions)
     return when (step) {
@@ -87,13 +88,13 @@ private fun stalled(
         StallEscalation.DeloadExercise ->
             stringResource(R.string.load_suggestion_stalled_deload, sessions, count)
         StallEscalation.ReduceVolumeElsewhere ->
-            if (mainMuscle != null && cutFirst != null) {
+            if (cut != null) {
                 stringResource(
                     R.string.load_suggestion_stalled_reduce_volume_named,
                     sessions,
                     count,
-                    stringResource(mainMuscle.listContinuationStringRes),
-                    cutFirst.getDisplayName(),
+                    stringResource(cut.muscle.listContinuationStringRes),
+                    cut.exercise.getDisplayName(),
                 )
             } else if (mainMuscle != null) {
                 stringResource(

@@ -144,11 +144,6 @@ class GetLoadAdviceUseCaseTest {
     @Test
     fun `A stall answered by cutting volume names the costliest lift sharing the muscle`() =
         runTest {
-            // Four sessions standing still: questioned, deloaded, and now volume elsewhere.
-            val stalled =
-                (1L..4L).map { week ->
-                    group(load = 100.0, reps = 9, date = PLAN_START.minusWeeks(week).atTime(18, 0))
-                }
             val others =
                 listOf(
                     other(id = 20L, name = "Cable fly", cost = FatigueCost.Low),
@@ -161,13 +156,32 @@ class GetLoadAdviceUseCaseTest {
                     ),
                 )
 
-            val advice = useCase(history = stalled).invoke(workout(others = others))
+            val advice = useCase(history = fourFlatSessions()).invoke(workout(others = others))
 
             val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
             val reason = assertIs<SuggestionReason.Stalled>(suggestion.reason)
             assertEquals(StallEscalation.ReduceVolumeElsewhere, reason.step)
-            assertEquals(Name.Raw("Dips"), reason.cutFirst)
+            assertEquals(VolumeCut(Name.Raw("Dips"), Muscle.Chest), reason.cut)
         }
+
+    @Test
+    fun `A cut names the muscle the two lifts share, not the stalled lift's first`() = runTest {
+        val frenchPress =
+            other(id = 20L, name = "French press", cost = FatigueCost.High, muscle = Muscle.Triceps)
+
+        val advice =
+            useCase(history = fourFlatSessions())
+                .invoke(
+                    workout(
+                        mainMuscles = listOf(Muscle.Chest, Muscle.Triceps),
+                        others = listOf(frenchPress),
+                    )
+                )
+
+        val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
+        val reason = assertIs<SuggestionReason.Stalled>(suggestion.reason)
+        assertEquals(VolumeCut(Name.Raw("French press"), Muscle.Triceps), reason.cut)
+    }
 
     private fun other(id: Long, name: String, cost: FatigueCost, muscle: Muscle = Muscle.Chest) =
         Workout.Exercise(
@@ -225,6 +239,7 @@ class GetLoadAdviceUseCaseTest {
         endDate: LocalDateTime? = null,
         exerciseType: ExerciseType = ExerciseType.Weight,
         goal: Workout.Goal = Workout.Goal.default,
+        mainMuscles: List<Muscle> = listOf(Muscle.Chest),
         others: List<Workout.Exercise> = emptyList(),
     ) =
         Workout(
@@ -240,7 +255,7 @@ class GetLoadAdviceUseCaseTest {
                         id = BENCH_ID,
                         name = Name.Raw("Bench press"),
                         exerciseType = exerciseType,
-                        mainMuscles = listOf(Muscle.Chest),
+                        mainMuscles = mainMuscles,
                         secondaryMuscles = emptyList(),
                         tertiaryMuscles = emptyList(),
                         goal = goal,
@@ -249,6 +264,12 @@ class GetLoadAdviceUseCaseTest {
                     )
                 ) + others,
         )
+
+    /** Four sessions standing still: questioned, deloaded, and now volume elsewhere. */
+    private fun fourFlatSessions() =
+        (1L..4L).map { week ->
+            group(load = 100.0, reps = 9, date = PLAN_START.minusWeeks(week).atTime(18, 0))
+        }
 
     private fun twoSessions() =
         listOf(

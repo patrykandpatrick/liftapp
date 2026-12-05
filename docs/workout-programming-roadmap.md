@@ -36,8 +36,9 @@ what a user would notice first:
    planned rows on the volume screen, the configurator's warnings, the recovery-cost picker, and
    the rebuild checkbox all behaved: a cost set to High persisted and slowed that lift's ramp to
    half pace (5 sets at cycle 3 against 7 for a Low one, +2 a cycle), and a rebuild discarded a
-   hand-set 79% while a save without it kept it. Not yet seen: a deload week or any block after the
-   first, and a stall, which need the date moved or workout history seeded. The default settings
+   hand-set 79% while a save without it kept it. A later pass saw the deload week, the second
+   block and every step of the stall ladder, by moving the emulator's clock and seeding history.
+   The default settings
    also trigger the heavy-volume warning at once (twelve muscles, lats at 61 sets a week) and
    still warn at +0 sets a cycle; whether the thresholds are too eager is a judgement call
    nobody has made. Tapping the rebuild checkbox's label does not toggle it; only the box does.
@@ -86,19 +87,27 @@ skipped its text for a null selection; fixed.
 
 ### Next
 
-To check on a device (no code change expected):
+Checked on an emulator:
 
-- [ ] **A deload week, and the first week of a second block.** Start a plan in the past in the
-      configurator, so today falls in a later cycle without moving the clock. On the targets
-      screen the deload should show about half the sets with RIR well off failure, and the second
-      block should start again at the top of the RIR range. The volume screen's planned figures
-      should follow.
-- [ ] **A stall.** Seed three sessions of one lift with no progress into the emulator's database
-      with `run-as` and `sqlite3`, then open the next session. This is for the wording and layout
-      of the suggestion; the ladder itself is unit-tested.
-- [ ] **The new "Under 1 of N sets" row** on the phone, which only had the build installed.
-- [ ] **The role field of an unclassified exercise**, which the `ListTextField` fix should also
-      have repaired.
+- [x] **A deload week, and the first week of a second block.** The configurator refuses a past
+      start date, so the plan was started today and the clock moved with
+      `adb shell cmd alarm set-time`. Under the defaults over ten cycles, the plan screen labels
+      cycle 5 a deload, Push bench drops from 6 sets at 1 RIR to 3 at 4+, and cycle 6 restarts at
+      3 sets and 3 RIR. Planned lats read 30 a week in the deload and 32 in the week after: with
+      the peak at double the base, half the peak is about the base.
+- [x] **A stall.** All four steps read and lay out correctly: check the effort (2 sessions),
+      10% lighter (3), reduce volume elsewhere (4), change the exercise (5). The third named the
+      wrong muscle, fixed below.
+- [x] **The "Under 1 of N sets" row**, on the emulator only; not looked at on the phone.
+- [x] **The role field of an unclassified exercise.** The editor opens with the suggested role
+      filled in and stores nothing until saved; choosing Unclassified shows that word.
+
+Found there and fixed:
+
+- [x] **The volume advice could blame the wrong muscle.** The exercise to cut is any other in the
+      workout sharing *a* main muscle, but the sentence named the lift's *first* one, so a bench
+      stall blamed the chest and said to cut French presses. The advice now carries the shared
+      muscle along with the exercise.
 
 To decide:
 

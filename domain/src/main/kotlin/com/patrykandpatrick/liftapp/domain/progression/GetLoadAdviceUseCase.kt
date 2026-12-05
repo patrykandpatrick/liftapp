@@ -116,7 +116,8 @@ constructor(
                     other.id != exercise.id && other.mainMuscles.any(exercise.mainMuscles::contains)
                 }
                 .maxWithOrNull(compareBy({ it.fatigueCost }, { it.goal.sets })) ?: return this
-        return suggestion.copy(reason = reason.copy(cutFirst = candidate.name))
+        val shared = exercise.mainMuscles.first(candidate.mainMuscles::contains)
+        return suggestion.copy(reason = reason.copy(cut = VolumeCut(candidate.name, shared)))
     }
 
     /** Placed on the active plan's calendar. With no active plan, no week is a deload. */

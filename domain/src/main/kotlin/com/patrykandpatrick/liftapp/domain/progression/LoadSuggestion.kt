@@ -1,6 +1,7 @@
 package com.patrykandpatrick.liftapp.domain.progression
 
 import com.patrykandpatrick.liftapp.domain.model.Name
+import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 
 /** What the workout can say about an exercise's load before its first set. */
 sealed interface LoadAdvice {
@@ -55,10 +56,10 @@ sealed interface SuggestionReason {
     data class Capped(val uncapped: Double, val within: SuggestionReason) : SuggestionReason
 
     /**
-     * Two sessions or more without progress. [step] is the cheapest thing left to try, and
-     * [cutFirst] the exercise to take sets from when that step is to reduce volume elsewhere.
+     * Two sessions or more without progress. [step] is the cheapest thing left to try, and [cut]
+     * where to take sets from when that step is to reduce volume elsewhere.
      */
-    data class Stalled(val step: StallEscalation, val sessions: Int, val cutFirst: Name? = null) :
+    data class Stalled(val step: StallEscalation, val sessions: Int, val cut: VolumeCut? = null) :
         SuggestionReason
 
     /** The plan's deload week: about a tenth under [previousLoad], the last normal week's load. */
@@ -67,6 +68,9 @@ sealed interface SuggestionReason {
     /** The plan asks for [percent] of a one-rep max, estimated at [oneRepMax] from recent sets. */
     data class PercentOfOneRepMax(val percent: Double, val oneRepMax: Double) : SuggestionReason
 }
+
+/** [exercise] to take sets from, and the [muscle] it shares with the stalled lift. */
+data class VolumeCut(val exercise: Name, val muscle: Muscle)
 
 /**
  * What to try about a stall, cheapest first.
