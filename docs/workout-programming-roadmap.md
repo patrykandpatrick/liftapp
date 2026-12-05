@@ -84,6 +84,40 @@ dropped the plan's figure beside it, so lats planned at 32 sets showed no plan a
 role rendered blank instead of "From role (Moderate)", because the single-select `ListTextField`
 skipped its text for a null selection; fixed.
 
+### Next
+
+To check on a device (no code change expected):
+
+- [ ] **A deload week, and the first week of a second block.** Start a plan in the past in the
+      configurator, so today falls in a later cycle without moving the clock. On the targets
+      screen the deload should show about half the sets with RIR well off failure, and the second
+      block should start again at the top of the RIR range. The volume screen's planned figures
+      should follow.
+- [ ] **A stall.** Seed three sessions of one lift with no progress into the emulator's database
+      with `run-as` and `sqlite3`, then open the next session. This is for the wording and layout
+      of the suggestion; the ladder itself is unit-tested.
+- [ ] **The new "Under 1 of N sets" row** on the phone, which only had the build installed.
+- [ ] **The role field of an unclassified exercise**, which the `ListTextField` fix should also
+      have repaired.
+
+To decide:
+
+- [ ] **Are the heavy-volume warnings too eager?** The defaults flag twelve muscles. Measure what
+      a plain Push/Pull plan really delivers before touching the 20-set ceiling. The generator
+      credits a full set to each top-tier muscle and scales a 3-day cycle by 7/3, either of which
+      could overcount. If the numbers are right, lower the default starting sets or sets added;
+      if they are inflated, fix the accounting.
+
+To build, in the order a user would meet them:
+
+- [ ] Remember what a plan was generated with (item 4), so reopening the configurator stops
+      resetting it. It also stops the warnings describing the defaults.
+- [ ] Warn on hand-edited targets (item 3), reusing the configurator's fold over stored targets.
+- [ ] Warn on too little volume (item 5).
+- [ ] Round a capped load towards the last one (item 6).
+- [ ] Make the "Rebuild every target" label toggle its checkbox.
+- [ ] Item 7 last; nothing at an ordinary plan length notices it.
+
 ### Accepted, and recorded where they were decided
 
 - Taking the stall ladder's deload resets it, so a lifter who climbs back to the same plateau is
