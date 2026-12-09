@@ -529,6 +529,8 @@
     <string name="training_plan_volume_warning_muscle">%1$d %2$s for %3$s</string>
     <!-- %1$s is a list of the above, for example "24 sets for chest and 21 sets for triceps". -->
     <string name="training_plan_volume_warning">At its heaviest week this plan asks for %1$s — past the 20 or so sets a week most lifters recover from. Add fewer sets each cycle, start with fewer, or deload sooner.</string>
+    <!-- %1$s is a list of the muscle entries above, for example "4 sets for lats and 3 sets for calves". -->
+    <string name="training_plan_volume_low_warning">At its heaviest week this plan asks for only %1$s — under the 6 or so sets a week it takes to hold on to what a muscle has. Add sets, or leave it if that muscle is not a priority.</string>
     <!-- Example: "Legs reaches 14 sets of high-cost lifts in one session, past the 10 or so a session usually holds." -->
     <string name="training_plan_heavy_day_warning">%1$s reaches %2$d sets of high-cost lifts in one session, past the %3$d or so a session usually holds.</string>
     <string name="plan_cycle_deload">Deload</string>

@@ -28,27 +28,35 @@ import kotlin.math.roundToInt
  */
 class TargetGenerator @Inject constructor() {
 
-    operator fun invoke(plan: Plan, parameters: GenerationParameters): List<ExerciseTarget> =
-        buildList {
-            repeat(parameters.cycleCount) { cycleIndex ->
-                plan.items.forEachIndexed { itemOrderIndex, item ->
-                    val routine = (item as? Plan.Item.Routine)?.routine ?: return@forEachIndexed
-                    routine.exercises
-                        .distinctBy { it.id }
-                        .forEach { exercise ->
-                            add(
-                                target(
-                                    exercise = exercise,
-                                    planID = plan.id,
-                                    cycleIndex = cycleIndex,
-                                    itemOrderIndex = itemOrderIndex,
-                                    parameters = parameters,
-                                )
+    /**
+     * [cycles] narrows what is written to some of the plan's cycles. Each target still reads the
+     * whole of [parameters], so it comes out exactly as it would in a full run; the volume check
+     * uses this to look at the heaviest cycles without writing out the rest.
+     */
+    operator fun invoke(
+        plan: Plan,
+        parameters: GenerationParameters,
+        cycles: Iterable<Int> = 0 until parameters.cycleCount,
+    ): List<ExerciseTarget> = buildList {
+        cycles.forEach { cycleIndex ->
+            plan.items.forEachIndexed { itemOrderIndex, item ->
+                val routine = (item as? Plan.Item.Routine)?.routine ?: return@forEachIndexed
+                routine.exercises
+                    .distinctBy { it.id }
+                    .forEach { exercise ->
+                        add(
+                            target(
+                                exercise = exercise,
+                                planID = plan.id,
+                                cycleIndex = cycleIndex,
+                                itemOrderIndex = itemOrderIndex,
+                                parameters = parameters,
                             )
-                        }
-                }
+                        )
+                    }
             }
         }
+    }
 
     private fun target(
         exercise: RoutineExerciseItem,

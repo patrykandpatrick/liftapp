@@ -43,6 +43,9 @@ interface TargetDao {
     )
     fun getCycleCount(planID: Long): Flow<Int>
 
+    @Query("SELECT * FROM exercise_target WHERE exercise_target_plan_id = :planID")
+    fun getPlanTargets(planID: Long): Flow<List<ExerciseTargetEntity>>
+
     @Query(
         "SELECT * FROM exercise_target WHERE exercise_target_plan_id = :planID " +
             "AND exercise_target_cycle_index = :cycleIndex " +

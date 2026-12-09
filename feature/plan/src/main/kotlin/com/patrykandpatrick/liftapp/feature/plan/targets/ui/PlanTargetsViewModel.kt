@@ -7,7 +7,10 @@ import com.patrykandpatrick.liftapp.core.text.IntTextFieldState
 import com.patrykandpatrick.liftapp.core.text.TextFieldStateManager
 import com.patrykandpatrick.liftapp.domain.model.Loadable
 import com.patrykandpatrick.liftapp.domain.navigation.NavigationCommander
+import com.patrykandpatrick.liftapp.domain.plan.GetPlanUseCase
+import com.patrykandpatrick.liftapp.domain.target.CheckPlanVolumeUseCase
 import com.patrykandpatrick.liftapp.domain.target.GetPlanDayTargetsContract
+import com.patrykandpatrick.liftapp.domain.target.GetPlanTargetsContract
 import com.patrykandpatrick.liftapp.domain.target.PlanDayTargets
 import com.patrykandpatrick.liftapp.domain.target.SetTarget
 import com.patrykandpatrick.liftapp.domain.target.UpsertExerciseTargetsContract
@@ -23,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +37,9 @@ class PlanTargetsViewModel
 constructor(
     private val routeData: PlanTargetsRouteData,
     getDayTargets: GetPlanDayTargetsContract,
+    getPlan: GetPlanUseCase,
+    getPlanTargets: GetPlanTargetsContract,
+    checkPlanVolume: CheckPlanVolumeUseCase,
     textFieldStateManager: TextFieldStateManager,
     coroutineScope: CoroutineScope,
     private val upsertTargets: UpsertExerciseTargetsContract,
@@ -102,6 +109,16 @@ constructor(
             veto = { it < 0 || it > MAX_REST_SECONDS },
         )
 
+    /** Read off what is saved, so an edit is judged as soon as it is, and in every cycle. */
+    private val volumeCheck =
+        combine(
+                getPlan.getPlan(routeData.planID),
+                getPlanTargets.getPlanTargets(routeData.planID),
+            ) { plan, targets ->
+                checkPlanVolume.check(plan, targets)
+            }
+            .distinctUntilChanged()
+
     val screenState: StateFlow<Loadable<ScreenState>> =
         cycleIndex
             .flatMapLatest { cycle ->
@@ -113,9 +130,11 @@ constructor(
                     ),
                     editedItem,
                     draft,
-                ) { day, item, draft ->
+                    volumeCheck,
+                ) { day, item, draft, volumeCheck ->
                     ScreenState(
                         day = day,
+                        volumeCheck = volumeCheck,
                         editor = if (item != null && draft != null) editor(item, draft) else null,
                     )
                 }

@@ -103,6 +103,14 @@ class SuggestLoadUseCaseTest {
     }
 
     @Test
+    fun `A capped load is never rounded back past the cap`() {
+        // A tenth off 104 kg is 114.4 kg; the nearest 2.5 kg step would say 115 kg, 10.6% up.
+        val suggestion = suggest(session(104.0, reps = 12, rir = 2), session(104.0, reps = 11))
+
+        assertEquals(112.5, suggestion!!.load, ABSOLUTE_TOLERANCE)
+    }
+
+    @Test
     fun `A load-up across a wide rep range is held to a tenth`() {
         // Dropping from twelve reps to eight at the same effort is worth a little more than a tenth
         // of the bar on its own, so an ordinary double progression over 8-12 meets the guard.

@@ -6,12 +6,18 @@ import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
 import com.patrykandpatrick.liftapp.domain.exerciseset.OneRepMaxCalculator
 import com.patrykandpatrick.liftapp.domain.model.Name
 import com.patrykandpatrick.liftapp.domain.target.PlanDayTargets
+import com.patrykandpatrick.liftapp.domain.target.PlanVolumeCheck
 import com.patrykandpatrick.liftapp.domain.target.SetTarget
 import com.patrykandpatrick.liftapp.feature.plan.targets.model.TargetDraft
 import kotlin.math.roundToInt
 
 @Stable
-data class ScreenState(val day: PlanDayTargets, val editor: Editor?) {
+data class ScreenState(
+    val day: PlanDayTargets,
+    /** The whole plan's, not the day's: a muscle's week is spread over every day. */
+    val volumeCheck: PlanVolumeCheck,
+    val editor: Editor?,
+) {
     val hasPreviousCycle: Boolean
         get() = day.cycleIndex > 0
 

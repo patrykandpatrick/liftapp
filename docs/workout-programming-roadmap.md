@@ -29,8 +29,9 @@ disagree, the note is what is true.
 
 ## Still open
 
-Everything Part 5 of the reference asks for exists. What is left is finishing, in rough order of
-what a user would notice first:
+Everything Part 5 of the reference asks for exists, and the finishing items below are fixed except
+the question in the first: whether the default warnings are too eager. They are listed in rough
+order of what a user would notice first.
 
 1. **Nearly every screen built since Phase 7 has now been seen, on an emulator.** The load
    suggestion and its reason, the target card, the per-set targets editor with a percentage, the
@@ -46,7 +47,6 @@ what a user would notice first:
    its peak and from 7 to 4 in its first cycle, with lats going from 61 sets a week to 42. What is
    left mostly follows from eight-exercise routines ramping from 3 sets to 6, each run 2.3 times a
    week; whether the thresholds or the default starting sets are too eager is still undecided.
-   Tapping the rebuild checkbox's label does not toggle it; only the box does.
 
 2. **Fixed: a development database from before the routine-item rework crashed on upgrade.**
    Version 1 held two shapes over the rewrite's early life. `Migration1To12` assumed the later one,
@@ -58,10 +58,11 @@ what a user would notice first:
    reached version 17 with every row intact. The numbering uses a correlated `COUNT` because the
    minimum SDK's SQLite has no window functions.
 
-3. **Targets edited by hand are never checked.** The volume and heavy-day warnings run in the
-   configurator, against what the generator would write. The targets editor can take a muscle to
-   forty sets a week, or stack a day with high-cost lifts, and say nothing. The same fold over a
-   cycle's stored targets would warn there too.
+3. **Fixed: targets edited by hand were never checked.** The targets editor now shows the same
+   warnings as the configurator, read off the targets the plan holds — across every cycle and day,
+   so a muscle taken to forty sets a week, or a day stacked with high-cost lifts, is named as soon
+   as the edit is saved. `CheckPlanVolumeUseCase.check` takes any list of targets;
+   `GetPlanTargetsContract` reads them.
 
 4. **Fixed: the configurator forgot what a plan was generated with.** Reopening it showed the
    defaults, so with gap-filling a day added since was prescribed from them, and the warnings
@@ -72,18 +73,19 @@ what a user would notice first:
    stored is what was last saved: change the intent without rebuilding and the old targets stay,
    while the configurator shows the new intent.
 
-5. **Too little volume is not warned about.** The configurator names a muscle that reaches 20 sets
-   a week, but not one the plan leaves below maintenance at its heaviest. The volume screen shows
-   such a muscle once the plan is running; the configurator, where the fix is cheapest, does not.
+5. **Fixed: too little volume was not warned about.** A muscle some exercise trains as its main
+   one, which the plan leaves under 6 sets a week even at its heaviest, now gets a card in both
+   places. A muscle that only ever assists is not named, since a plan owes it nothing.
 
-6. **The ten-percent guard can be overshot by rounding.** The cap applies before the load is
-   snapped to the equipment's step, so a capped load can round up past a tenth by up to half a
-   step: off 104 kg the cap allows 114.4 kg, which snaps to 115 kg, 10.6% up. Rounding a capped
-   load towards the last one would close it.
+6. **Fixed: the ten-percent guard could be overshot by rounding.** A capped load is now snapped to
+   the equipment's step on the side of the last load: off 104 kg the cap allows 114.4 kg, which
+   becomes 112.5 kg rather than 115 kg.
 
-7. **The configurator's check reads the whole plan when there are no deloads.** A plan with blocks
-   is checked through its first, since the rest repeat it; one without is generated in full on
-   every keystroke. Nothing at an ordinary length notices, but a plan of hundreds of cycles would.
+7. **Fixed: the configurator's check read the whole plan when there were no deloads.** A plan with
+   no deloads only ever adds sets, so its last cycle is its heaviest, and that is the only one
+   written out. A plan with blocks is still checked through its first.
+
+Also fixed: tapping the rebuild checkbox's label now toggles it, as the box does.
 
 Found on the emulator and fixed: a muscle with under one whole set logged read "Under 1 set" and
 dropped the plan's figure beside it, so lats planned at 32 sets showed no plan at all. It now reads

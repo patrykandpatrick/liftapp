@@ -50,6 +50,12 @@ constructor(
             .map { entities -> entities.map(ExerciseTargetEntity::toDomain) }
             .flowOn(dispatcher)
 
+    override fun getPlanTargets(planID: Long): Flow<List<ExerciseTarget>> =
+        targetDao
+            .getPlanTargets(planID)
+            .map { entities -> entities.map(ExerciseTargetEntity::toDomain) }
+            .flowOn(dispatcher)
+
     override fun getDayTargets(
         planID: Long,
         cycleIndex: Int,

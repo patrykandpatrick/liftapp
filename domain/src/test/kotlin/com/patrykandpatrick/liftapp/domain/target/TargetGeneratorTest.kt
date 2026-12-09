@@ -29,6 +29,18 @@ class TargetGeneratorTest {
     }
 
     @Test
+    fun `Asking for some cycles writes those exactly as a full run would`() {
+        val parameters = parameters(cycleCount = 5, startingRir = 3)
+
+        val some = generator(twoDayPlan(), parameters, cycles = listOf(1, 4))
+
+        assertEquals(
+            generator(twoDayPlan(), parameters).filter { it.cycleIndex in setOf(1, 4) },
+            some,
+        )
+    }
+
+    @Test
     fun `Rest days get nothing, because there is nothing to prescribe`() {
         val targets = generator(twoDayPlan(), parameters(cycleCount = 1))
 

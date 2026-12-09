@@ -82,6 +82,80 @@ class CheckPlanVolumeUseCaseTest {
         assertTrue(result.heavyDays.isEmpty())
     }
 
+    @Test
+    fun `A muscle an exercise trains but the plan barely touches is reported`() {
+        // Two sets of one press in a seven-day cycle is two sets of chest a week.
+        val plan = weeklyPlan(listOf(press(1)))
+
+        val result = check(plan, parameters(cycleCount = 1, baseSetCount = 2))
+
+        assertEquals(listOf(MusclePeak(Muscle.Chest, 2)), result.underTrainedMuscles)
+    }
+
+    @Test
+    fun `A muscle only ever assisting is not reported as under-trained`() {
+        val plan =
+            weeklyPlan(
+                listOf(
+                    press(1)
+                        .copy(primaryMuscles = emptyList(), secondaryMuscles = listOf(Muscle.Chest))
+                )
+            )
+
+        val result = check(plan, parameters(cycleCount = 1, baseSetCount = 2))
+
+        assertTrue(result.underTrainedMuscles.isEmpty())
+    }
+
+    @Test
+    fun `Enough sets is not reported as under-trained`() {
+        val plan = weeklyPlan(listOf(press(1), press(2)))
+
+        val result = check(plan, parameters(cycleCount = 1, baseSetCount = 3))
+
+        assertTrue(result.underTrainedMuscles.isEmpty())
+    }
+
+    @Test
+    fun `A plan with no deloads is checked at its last cycle without writing the rest`() {
+        val plan = weeklyPlan(listOf(press(1), press(2), press(3)))
+        val parameters = parameters(cycleCount = 400, setsAddedPerCycle = 1)
+
+        val result = check(plan, parameters)
+
+        assertEquals(MusclePeak(Muscle.Chest, 3 * (3 + 399)), result.overloadedMuscles.single())
+        assertEquals(
+            check.check(plan, TargetGenerator()(plan, parameters)),
+            result,
+        )
+    }
+
+    @Test
+    fun `Targets edited by hand are checked as they stand`() {
+        val plan = weeklyPlan(listOf(press(1)))
+        val edited =
+            TargetGenerator()(plan, parameters(cycleCount = 2, baseSetCount = 3)).map { target ->
+                if (target.cycleIndex == 1) {
+                    target.copy(sets = List(30) { target.sets.first() })
+                } else {
+                    target
+                }
+            }
+
+        val result = check.check(plan, edited)
+
+        assertEquals(listOf(MusclePeak(Muscle.Chest, 30)), result.overloadedMuscles)
+    }
+
+    @Test
+    fun `A target for an exercise no longer in the plan is ignored`() {
+        val plan = weeklyPlan(listOf(press(1)))
+        val targets =
+            TargetGenerator()(plan, parameters(cycleCount = 1)).map { it.copy(exerciseID = 99L) }
+
+        assertTrue(check.check(plan, targets).isEmpty)
+    }
+
     private fun parameters(
         cycleCount: Int,
         baseSetCount: Int = TargetDefaults.SET_COUNT,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,12 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.patrykandpatrick.liftapp.core.R
-import com.patrykandpatrick.liftapp.core.extension.joinToPrettyString
 import com.patrykandpatrick.liftapp.core.model.Unfold
 import com.patrykandpatrick.liftapp.core.preview.MultiDevicePreview
 import com.patrykandpatrick.liftapp.core.text.IntTextFieldState
@@ -38,16 +39,15 @@ import com.patrykandpatrick.liftapp.core.ui.BottomAppBar
 import com.patrykandpatrick.liftapp.core.ui.CompactTopAppBar
 import com.patrykandpatrick.liftapp.core.ui.CompactTopAppBarDefaults
 import com.patrykandpatrick.liftapp.core.ui.InfoCard
+import com.patrykandpatrick.liftapp.core.ui.PlanVolumeWarnings
 import com.patrykandpatrick.liftapp.core.ui.SegmentedButton
 import com.patrykandpatrick.liftapp.core.ui.SegmentedButtonContainer
 import com.patrykandpatrick.liftapp.core.ui.input.DateInput
 import com.patrykandpatrick.liftapp.core.ui.input.DateInputDefaults
 import com.patrykandpatrick.liftapp.core.ui.input.NumberInput
-import com.patrykandpatrick.liftapp.core.ui.resource.listContinuationStringRes
 import com.patrykandpatrick.liftapp.core.ui.resource.prettyName
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.plan.Plan
-import com.patrykandpatrick.liftapp.domain.target.CheckPlanVolumeUseCase
 import com.patrykandpatrick.liftapp.domain.target.GenerationParameters
 import com.patrykandpatrick.liftapp.domain.target.MusclePeak
 import com.patrykandpatrick.liftapp.domain.target.PlanVolumeCheck
@@ -191,7 +191,7 @@ private fun Content(
             )
         }
 
-        VolumeWarnings(state.volumeCheck)
+        PlanVolumeWarnings(state.volumeCheck, Modifier.fillMaxWidth())
 
         InfoCard(
             text =
@@ -212,35 +212,6 @@ private fun Content(
     }
 }
 
-/** Said before anything is written, so the fix is a tap away. Warns, never blocks. */
-@Composable
-private fun VolumeWarnings(check: PlanVolumeCheck) {
-    if (check.overloadedMuscles.isNotEmpty()) {
-        val muscles =
-            check.overloadedMuscles.joinToPrettyString { peak ->
-                stringResource(
-                    R.string.training_plan_volume_warning_muscle,
-                    peak.weeklySets,
-                    pluralStringResource(R.plurals.set_count, peak.weeklySets),
-                    stringResource(peak.muscle.listContinuationStringRes),
-                )
-            }
-        InfoCard(text = stringResource(R.string.training_plan_volume_warning, muscles))
-    }
-
-    check.heavyDays.forEach { day ->
-        InfoCard(
-            text =
-                stringResource(
-                    R.string.training_plan_heavy_day_warning,
-                    day.routineName,
-                    day.highCostSets,
-                    CheckPlanVolumeUseCase.HIGH_COST_SETS_PER_SESSION,
-                )
-        )
-    }
-}
-
 /**
  * Off by default, because saving this screen after only moving the start date must not silently
  * throw away targets the user edited by hand.
@@ -250,9 +221,11 @@ private fun RebuildTargetsToggle(checked: Boolean, onCheckedChange: (Boolean) ->
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth()
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
     ) {
-        LiftAppCheckbox(checked = checked, onCheckedChange = onCheckedChange)
+        LiftAppCheckbox(checked = checked, onCheckedChange = null)
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -338,6 +311,7 @@ private fun PlanConfiguratorPreview() {
                         volumeCheck =
                             PlanVolumeCheck(
                                 overloadedMuscles = listOf(MusclePeak(Muscle.Chest, 24)),
+                                underTrainedMuscles = listOf(MusclePeak(Muscle.Calves, 3)),
                                 heavyDays = emptyList(),
                             ),
                         rebuildTargets = false,

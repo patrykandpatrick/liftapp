@@ -1,4 +1,7 @@
 package com.patrykandpatrick.liftapp.domain.target
 
 interface TargetRepository :
-    GetExerciseTargetsContract, GetPlanDayTargetsContract, UpsertExerciseTargetsContract
+    GetExerciseTargetsContract,
+    GetPlanDayTargetsContract,
+    GetPlanTargetsContract,
+    UpsertExerciseTargetsContract

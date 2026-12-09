@@ -7,6 +7,8 @@ import com.patrykandpatrick.liftapp.domain.unit.MassUnit
 import com.patrykandpatrick.liftapp.domain.workout.ExerciseSet
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.round
 
 /**
@@ -282,7 +284,12 @@ class SuggestLoadUseCase @Inject constructor() {
             lastLoad: Double,
             reason: SuggestionReason,
         ): LoadSuggestion? {
-            val load = toBar(totalLoad)
+            val load =
+                if (reason is SuggestionReason.Capped) {
+                    toBarTowards(totalLoad, lastLoad)
+                } else {
+                    toBar(totalLoad)
+                }
             // A bodyweight lift with nothing hung off it has nothing to take off, and a load the
             // equipment's step rounds away entirely is no weight to put on a bar.
             if (totalLoad < lastLoad && lastLoad - offset <= 0.0) return null
@@ -300,6 +307,21 @@ class SuggestLoadUseCase @Inject constructor() {
 
         private fun toBar(totalLoad: Double): Double =
             maxOf(0.0, OneRepMaxCalculator.roundToIncrement(totalLoad - offset, increment))
+
+        /**
+         * Snaps a capped load to the equipment's step on the side of [lastLoad], so rounding never
+         * carries it back past the limit the cap just applied: off 104 kg, a tenth is 114.4, which
+         * the nearest 2.5 would make 115.
+         */
+        private fun toBarTowards(totalLoad: Double, lastLoad: Double): Double {
+            val bar = totalLoad - offset
+            val step = increment?.takeIf { it > 0.0 } ?: return maxOf(0.0, bar)
+            val steps = bar / step
+            val snapped =
+                if (totalLoad > lastLoad) floor(steps + ROUNDING_TOLERANCE)
+                else ceil(steps - ROUNDING_TOLERANCE)
+            return maxOf(0.0, snapped * step)
+        }
 
         private fun SuggestionReason.inBarTerms(): SuggestionReason =
             when (this) {
@@ -332,5 +354,8 @@ class SuggestLoadUseCase @Inject constructor() {
         private const val BACK_OFF_PER_REP = 0.03
         private const val DELOAD_FRACTION = 0.10
         private const val POUND_STEP = 2.5
+
+        /** Keeps a load exactly on a step from being pushed off it by floating-point noise. */
+        private const val ROUNDING_TOLERANCE = 1e-9
     }
 }

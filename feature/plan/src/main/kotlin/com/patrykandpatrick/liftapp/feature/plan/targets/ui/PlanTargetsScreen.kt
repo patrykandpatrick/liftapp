@@ -34,6 +34,7 @@ import com.patrykandpatrick.liftapp.core.ui.CompactTopAppBar
 import com.patrykandpatrick.liftapp.core.ui.CompactTopAppBarDefaults
 import com.patrykandpatrick.liftapp.core.ui.InfoCard
 import com.patrykandpatrick.liftapp.core.ui.LiftAppModalBottomSheetWithTopAppBar
+import com.patrykandpatrick.liftapp.core.ui.PlanVolumeWarnings
 import com.patrykandpatrick.liftapp.core.ui.SegmentedButton
 import com.patrykandpatrick.liftapp.core.ui.SegmentedButtonContainer
 import com.patrykandpatrick.liftapp.core.ui.input.NumberInput
@@ -130,6 +131,10 @@ private fun PlanTargetsScreen(state: ScreenState, onAction: (Action) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize().padding(LocalDimens.current.screen.padding),
             ) {
+                if (!state.volumeCheck.isEmpty) {
+                    item(key = "volume_warnings") { PlanVolumeWarnings(state.volumeCheck) }
+                }
+
                 items(state.day.exercises, key = { it.target.exerciseID }) { item ->
                     ExerciseTargetCard(item = item, onClick = { onAction(Action.Edit(item)) })
                 }

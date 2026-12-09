@@ -3,6 +3,7 @@ package com.patrykandpatrick.liftapp.functionality.database.di
 import com.patrykandpatrick.liftapp.domain.muscle.GetPlannedCycleVolumeContract
 import com.patrykandpatrick.liftapp.domain.target.GetExerciseTargetsContract
 import com.patrykandpatrick.liftapp.domain.target.GetPlanDayTargetsContract
+import com.patrykandpatrick.liftapp.domain.target.GetPlanTargetsContract
 import com.patrykandpatrick.liftapp.domain.target.TargetRepository
 import com.patrykandpatrick.liftapp.domain.target.UpsertExerciseTargetsContract
 import com.patrykandpatrick.liftapp.functionality.database.target.RoomTargetRepository
@@ -23,6 +24,8 @@ interface TargetModule {
     fun bindGetPlannedCycleVolumeContract(
         repository: RoomTargetRepository
     ): GetPlannedCycleVolumeContract
+
+    @Binds fun bindGetPlanTargetsContract(repository: RoomTargetRepository): GetPlanTargetsContract
 
     @Binds
     fun bindGetPlanDayTargetsContract(repository: RoomTargetRepository): GetPlanDayTargetsContract
