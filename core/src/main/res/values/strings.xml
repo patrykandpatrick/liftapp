@@ -124,9 +124,13 @@
     <string name="muscle_traps_list_continuation">traps</string>
     <string name="muscle_triceps_list_continuation">triceps</string>
 
+    <string name="muscles_worked">Muscles worked</string>
     <string name="primary_muscle">Primary</string>
     <string name="secondary_muscle">Secondary</string>
     <string name="tertiary_muscle">Tertiary</string>
+    <string name="muscle_volume_credit_full">1 set each</string>
+    <string name="muscle_volume_credit_half">½ set each</string>
+    <string name="muscle_volume_credit_none">No volume</string>
 
     <string name="exercise_type_weight">Weight</string>
     <string name="exercise_type_calisthenics">Calisthenics</string>

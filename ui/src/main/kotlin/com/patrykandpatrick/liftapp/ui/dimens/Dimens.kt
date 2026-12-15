@@ -75,9 +75,10 @@ data class Dimens(
 
     @Immutable
     data class Muscle(
-        val tileSize: Dp = 20.dp,
-        val tileCornerSize: Dp = 6.dp,
-        val gridCellMinSize: Dp = 164.dp,
+        val cardCornerSize: Dp = 16.dp,
+        val cardBorderWidth: Dp = 1.5.dp,
+        val bulletSize: Dp = 6.dp,
+        val meterHeight: Dp = 6.dp,
     )
 
     @Immutable
