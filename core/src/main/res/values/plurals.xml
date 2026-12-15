@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="working_set_count">
+        <item quantity="one">%s set</item>
+        <item quantity="other">%s sets</item>
+    </plurals>
+    <plurals name="muscle_sets_summary">
+        <item quantity="one">%1$s working set in %2$s</item>
+        <item quantity="other">%1$s working sets in %2$s</item>
+    </plurals>
+    <plurals name="muscle_source_primary">
+        <item quantity="one">%d set, counts whole</item>
+        <item quantity="other">%d sets, 1 each</item>
+    </plurals>
+    <plurals name="muscle_source_secondary">
+        <item quantity="one">%d set, counts half</item>
+        <item quantity="other">%d sets, ½ each</item>
+    </plurals>
+    <plurals name="muscle_source_tertiary">
+        <item quantity="one">%d set, steadies only</item>
+        <item quantity="other">%d sets, steadies only</item>
+    </plurals>
     <plurals name="set_count">
         <item quantity="one">set</item>
         <item quantity="other">sets</item>

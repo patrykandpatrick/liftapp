@@ -25,9 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.liftapp.core.R
 import com.patrykandpatrick.liftapp.core.model.MuscleModel
@@ -35,11 +36,22 @@ import com.patrykandpatrick.liftapp.core.preview.PreviewTheme
 import com.patrykandpatrick.liftapp.core.ui.ListSectionTitle
 import com.patrykandpatrick.liftapp.core.ui.ListSectionTitleDefaults
 import com.patrykandpatrick.liftapp.core.ui.resource.color
+import com.patrykandpatrick.liftapp.core.ui.resource.labelColor
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.muscle.MuscleVolume
 import com.patrykandpatrick.liftapp.ui.dimens.dimens
 import com.patrykandpatrick.liftapp.ui.preview.LightAndDarkThemePreview
 import com.patrykandpatrick.liftapp.ui.theme.colorScheme
+
+/** The card a muscle tier is drawn on: [color] fading from the top, with a border of it. */
+fun Modifier.tierCard(color: Color, surfaceColor: Color, shape: Shape, borderWidth: Dp): Modifier =
+    background(color = surfaceColor, shape = shape)
+        .background(
+            brush =
+                Brush.verticalGradient(listOf(color.copy(alpha = .14f), color.copy(alpha = .04f))),
+            shape = shape,
+        )
+        .border(width = borderWidth, color = color.copy(alpha = .55f), shape = shape)
 
 /** Adds a "Muscles worked" heading and [MuscleTierCards], or nothing when [muscles] is empty. */
 fun LazyListScope.muscleTiersSection(muscles: List<MuscleModel>) {
@@ -94,31 +106,17 @@ private fun MuscleTierCard(
 ) {
     val muscleDimens = dimens.muscle
     val tierColor = type.color
-    // The tier colours are too light for small text on a light card, and orange too dark on a dark
-    // one, so the labels move the colour a step toward the text colour.
-    val labelColor =
-        lerp(
-            start = tierColor,
-            stop = colorScheme.foreground,
-            fraction = if (colorScheme.isDarkColorScheme) 0.2f else 0.45f,
-        )
+    val labelColor = type.labelColor
     val shape = RoundedCornerShape(muscleDimens.cardCornerSize)
 
     Column(
         modifier =
             modifier
-                .background(color = colorScheme.surface, shape = shape)
-                .background(
-                    brush =
-                        Brush.verticalGradient(
-                            listOf(tierColor.copy(alpha = .14f), tierColor.copy(alpha = .04f))
-                        ),
+                .tierCard(
+                    color = tierColor,
+                    surfaceColor = colorScheme.surface,
                     shape = shape,
-                )
-                .border(
-                    width = muscleDimens.cardBorderWidth,
-                    color = tierColor.copy(alpha = .55f),
-                    shape = shape,
+                    borderWidth = muscleDimens.cardBorderWidth,
                 )
                 .padding(start = 10.dp, top = 12.dp, end = 10.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -17,9 +17,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.patrykandpatrick.liftapp.core.image.MuscleImageEntryPoint
-import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.muscle.MuscleContainer
 import com.patrykandpatrick.liftapp.domain.muscle.MuscleImageProvider
+import com.patrykandpatrick.liftapp.domain.muscle.MuscleShades
 import com.patrykandpatrick.liftapp.ui.theme.colorScheme
 import dagger.hilt.EntryPoints
 import kotlinx.coroutines.CancellationException
@@ -30,12 +30,7 @@ import timber.log.Timber
 @Composable
 fun MuscleImage(model: MuscleContainer, modifier: Modifier = Modifier) {
     val isDark = colorScheme.isDarkColorScheme
-    val applicationContext = LocalContext.current.applicationContext
-    val imageProvider =
-        remember(applicationContext) {
-            EntryPoints.get(applicationContext, MuscleImageEntryPoint::class.java)
-                .muscleImageProvider
-        }
+    val imageProvider = rememberMuscleImageProvider()
     val primaryMuscles = model.primaryMuscles
     val secondaryMuscles = model.secondaryMuscles
     val tertiaryMuscles = model.tertiaryMuscles
@@ -48,6 +43,45 @@ fun MuscleImage(model: MuscleContainer, modifier: Modifier = Modifier) {
                 isDark = isDark,
             )
         }
+    CachedMuscleImage(imageName = imageName, imageProvider = imageProvider, modifier = modifier) {
+        imageProvider.getMuscleImagePath(
+            primaryMuscles = primaryMuscles,
+            secondaryMuscles = secondaryMuscles,
+            tertiaryMuscles = tertiaryMuscles,
+            isDark = isDark,
+        )
+    }
+}
+
+/** The body diagram with each muscle filled as strongly as its level in [shades]. */
+@Composable
+fun ShadedMuscleImage(shades: MuscleShades, modifier: Modifier = Modifier) {
+    val isDark = colorScheme.isDarkColorScheme
+    val imageProvider = rememberMuscleImageProvider()
+    val imageName =
+        remember(imageProvider, shades, isDark) {
+            imageProvider.getShadedMuscleImageName(shades, isDark)
+        }
+    CachedMuscleImage(imageName = imageName, imageProvider = imageProvider, modifier = modifier) {
+        imageProvider.getShadedMuscleImagePath(shades, isDark)
+    }
+}
+
+@Composable
+private fun rememberMuscleImageProvider(): MuscleImageProvider {
+    val applicationContext = LocalContext.current.applicationContext
+    return remember(applicationContext) {
+        EntryPoints.get(applicationContext, MuscleImageEntryPoint::class.java).muscleImageProvider
+    }
+}
+
+@Composable
+private fun CachedMuscleImage(
+    imageName: String,
+    imageProvider: MuscleImageProvider,
+    modifier: Modifier = Modifier,
+    getImagePath: suspend () -> String,
+) {
     val imageBitmap by
         produceState<ImageBitmap?>(
             initialValue = MuscleImageMemoryCache[imageName],
@@ -59,10 +93,7 @@ fun MuscleImage(model: MuscleContainer, modifier: Modifier = Modifier) {
                         loadMuscleImage(
                             imageName = imageName,
                             imageProvider = imageProvider,
-                            primaryMuscles = primaryMuscles,
-                            secondaryMuscles = secondaryMuscles,
-                            tertiaryMuscles = tertiaryMuscles,
-                            isDark = isDark,
+                            getImagePath = getImagePath,
                         )
                     } catch (cancellationException: CancellationException) {
                         throw cancellationException
@@ -90,20 +121,11 @@ fun MuscleImage(model: MuscleContainer, modifier: Modifier = Modifier) {
 private suspend fun loadMuscleImage(
     imageName: String,
     imageProvider: MuscleImageProvider,
-    primaryMuscles: List<Muscle>,
-    secondaryMuscles: List<Muscle>,
-    tertiaryMuscles: List<Muscle>,
-    isDark: Boolean,
+    getImagePath: suspend () -> String,
 ): ImageBitmap =
     withContext(Dispatchers.IO) {
         repeat(2) {
-            val path =
-                imageProvider.getMuscleImagePath(
-                    primaryMuscles = primaryMuscles,
-                    secondaryMuscles = secondaryMuscles,
-                    tertiaryMuscles = tertiaryMuscles,
-                    isDark = isDark,
-                )
+            val path = getImagePath()
             BitmapFactory.decodeFile(path)?.let { bitmap ->
                 return@withContext bitmap.asImageBitmap().also {
                     MuscleImageMemoryCache[imageName] = it

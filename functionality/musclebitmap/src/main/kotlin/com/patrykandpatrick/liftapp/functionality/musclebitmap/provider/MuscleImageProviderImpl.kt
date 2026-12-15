@@ -2,6 +2,7 @@
 
 package com.patrykandpatrick.liftapp.functionality.musclebitmap.provider
 
+import android.graphics.Bitmap
 import android.graphics.Bitmap.CompressFormat.WEBP
 import android.graphics.Bitmap.CompressFormat.WEBP_LOSSY
 import android.os.Build
@@ -9,6 +10,7 @@ import com.patrykandpatrick.liftapp.domain.di.DefaultDispatcher
 import com.patrykandpatrick.liftapp.domain.di.IODispatcher
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.muscle.MuscleImageProvider
+import com.patrykandpatrick.liftapp.domain.muscle.MuscleShades
 import com.patrykandpatrick.liftapp.functionality.musclebitmap.MuscleBitmapConfigProvider
 import com.patrykandpatrick.liftapp.functionality.musclebitmap.MuscleBitmapGenerator
 import com.patrykandpatrick.liftapp.functionality.musclebitmap.model.NameInfoEncoder
@@ -40,6 +42,32 @@ constructor(
         tertiaryMuscles: List<Muscle>,
         isDark: Boolean,
     ): String =
+        cachedImagePath(
+            imageName =
+                getMuscleImageName(
+                    primaryMuscles = primaryMuscles,
+                    secondaryMuscles = secondaryMuscles,
+                    tertiaryMuscles = tertiaryMuscles,
+                    isDark = isDark,
+                )
+        ) {
+            muscleImageGeneratorImpl.generateBitmap(
+                config = configProvider.get(isDark),
+                primaryMuscles = primaryMuscles,
+                secondaryMuscles = secondaryMuscles,
+                tertiaryMuscles = tertiaryMuscles,
+            )
+        }
+
+    override suspend fun getShadedMuscleImagePath(shades: MuscleShades, isDark: Boolean): String =
+        cachedImagePath(imageName = getShadedMuscleImageName(shades, isDark)) {
+            muscleImageGeneratorImpl.generateShadedBitmap(configProvider.get(isDark), shades)
+        }
+
+    override fun getShadedMuscleImageName(shades: MuscleShades, isDark: Boolean): String =
+        nameInfoEncoder.encodeShadesToName(shades, isDark)
+
+    private suspend fun cachedImagePath(imageName: String, generate: () -> Bitmap): String =
         withContext(ioDispatcher) {
             val targetDir = File(filesDir, TARGET_SUBDIRECTORY)
 
@@ -47,28 +75,11 @@ constructor(
                 targetDir.mkdirs()
             }
 
-            val imageName =
-                getMuscleImageName(
-                    primaryMuscles = primaryMuscles,
-                    secondaryMuscles = secondaryMuscles,
-                    tertiaryMuscles = tertiaryMuscles,
-                    isDark = isDark,
-                )
-
             val targetFile = File(targetDir, imageName)
 
             imageGenerationMutex.withLock {
                 if (!targetFile.isFile || targetFile.length() == 0L) {
-                    val bitmap =
-                        withContext(defaultDispatcher) {
-                            muscleImageGeneratorImpl.generateBitmap(
-                                config = configProvider.get(isDark),
-                                primaryMuscles = primaryMuscles,
-                                secondaryMuscles = secondaryMuscles,
-                                tertiaryMuscles = tertiaryMuscles,
-                            )
-                        }
-
+                    val bitmap = withContext(defaultDispatcher) { generate() }
                     val temporaryFile = File.createTempFile("$imageName.", ".tmp", targetDir)
                     try {
                         val compressed =

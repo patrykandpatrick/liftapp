@@ -1,9 +1,10 @@
 package com.patrykandpatrick.liftapp.feature.routine.model
 
 import androidx.compose.runtime.Immutable
-import com.patrykandpatrick.liftapp.core.model.MuscleModel
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.muscle.MuscleContainer
+import com.patrykandpatrick.liftapp.domain.muscle.MuscleShades
+import com.patrykandpatrick.liftapp.domain.muscle.RoutineMuscleSets
 import com.patrykandpatrick.liftapp.domain.routine.RoutineExerciseItem
 import com.patrykandpatrick.liftapp.domain.routine.RoutineItemWithExercises
 
@@ -19,10 +20,8 @@ data class ScreenState(
 
     val exerciseIDs: List<Long> = exercises.map(RoutineExerciseItem::id)
 
-    val muscles: List<MuscleModel> =
-        MuscleModel.create(
-            primaryMuscles = primaryMuscles,
-            secondaryMuscles = secondaryMuscles,
-            tertiaryMuscles = tertiaryMuscles,
-        )
+    val muscleSets: RoutineMuscleSets = RoutineMuscleSets.of(exercises)
+
+    val muscleShades: MuscleShades =
+        MuscleShades.of(muscleSets.worked.associate { it.muscle to it.sets })
 }

@@ -1,8 +1,11 @@
 package com.patrykandpatrick.liftapp.functionality.musclebitmap.model
 
 import com.patrykandpatrick.liftapp.domain.muscle.Muscle
+import com.patrykandpatrick.liftapp.domain.muscle.MuscleShades
 import com.patrykandpatrick.liftapp.functionality.musclebitmap.di.MuscleBitmapModule
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -35,6 +38,41 @@ class NameInfoCoderTest {
                 .distinct()
 
         assertEquals(3, names.size, "The version is missing from $names.")
+    }
+
+    // Tier images were cached before shading existed. Their names hold only while an empty `shades`
+    // stays out of the encoded form.
+    @Test
+    fun `A tier image encodes as it did before shades existed`() {
+        val encoded =
+            Json.encodeToString(
+                NameInfo.create(
+                    mainMuscles = listOf(Muscle.Chest),
+                    secondaryMuscles = emptyList(),
+                    tertiaryMuscles = emptyList(),
+                    isDark = false,
+                )
+            )
+
+        assertFalse("shades" in encoded, encoded)
+    }
+
+    @Test
+    fun `Each shading is stored under a name of its own`() {
+        val names =
+            listOf(
+                    MuscleShades(mapOf(Muscle.Lats to 4)),
+                    MuscleShades(mapOf(Muscle.Lats to 3)),
+                    MuscleShades(mapOf(Muscle.Lats to 4, Muscle.Biceps to 2)),
+                    MuscleShades.Empty,
+                )
+                .map { shades -> sut.encodeShadesToName(shades, isDark = false) }
+
+        assertEquals(names.size, names.distinct().size, "Two shadings share a name: $names.")
+        assertNotEquals(
+            sut.encodeShadesToName(MuscleShades(mapOf(Muscle.Lats to 4)), isDark = false),
+            sut.encodeShadesToName(MuscleShades(mapOf(Muscle.Lats to 4)), isDark = true),
+        )
     }
 
     @ParameterizedTest

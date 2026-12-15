@@ -17,6 +17,14 @@ interface MuscleImageProvider {
             isDark = isDark,
         )
 
+    /**
+     * A diagram with each muscle in [shades] filled in the primary colour, as strongly as its
+     * level.
+     */
+    suspend fun getShadedMuscleImagePath(shades: MuscleShades, isDark: Boolean): String
+
+    fun getShadedMuscleImageName(shades: MuscleShades, isDark: Boolean): String
+
     suspend fun invalidateMuscleImage(path: String)
 
     fun getMuscleImageName(

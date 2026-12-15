@@ -131,6 +131,12 @@
     <string name="muscle_volume_credit_full">1 set each</string>
     <string name="muscle_volume_credit_half">½ set each</string>
     <string name="muscle_volume_credit_none">No volume</string>
+    <string name="routine_muscles_description">Working sets each muscle gets from this routine. Tap one to see where they come from.</string>
+    <string name="routine_muscles_steadied_title">Steadied, not counted</string>
+    <string name="routine_muscles_steadied_description">They hold or brace the load in this routine, so they get no working sets.</string>
+    <string name="routine_muscles_legend">Working sets</string>
+    <string name="muscle_sets_none">No working sets in %s</string>
+    <string name="muscle_sets_total">Total</string>
 
     <string name="exercise_type_weight">Weight</string>
     <string name="exercise_type_calisthenics">Calisthenics</string>

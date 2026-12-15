@@ -18,6 +18,11 @@ private constructor(
      */
     val version: Int,
     val muscleImageType: MuscleImageType,
+    /**
+     * Shade levels of a diagram drawn by set count. Empty for one drawn by tier, which leaves it
+     * out of the encoded form, so the names of tier diagrams cached before it existed still hold.
+     */
+    val shades: Map<Muscle, Int> = emptyMap(),
 ) {
 
     override fun equals(other: Any?): Boolean {
@@ -32,6 +37,7 @@ private constructor(
         if (isDark != other.isDark) return false
         if (version != other.version) return false
         if (muscleImageType != other.muscleImageType) return false
+        if (shades != other.shades) return false
 
         return true
     }
@@ -43,6 +49,7 @@ private constructor(
         result = 31 * result + isDark.hashCode()
         result = 31 * result + version
         result = 31 * result + muscleImageType.hashCode()
+        result = 31 * result + shades.hashCode()
         return result
     }
 
@@ -60,6 +67,7 @@ private constructor(
             isDark: Boolean,
             version: Int = VERSION,
             muscleImageType: MuscleImageType = MuscleImageType.FrontAndRear,
+            shades: Map<Muscle, Int> = emptyMap(),
         ): NameInfo =
             NameInfo(
                 mainMuscles = mainMuscles.sorted(),
@@ -68,6 +76,7 @@ private constructor(
                 isDark = isDark,
                 version = version,
                 muscleImageType = muscleImageType,
+                shades = shades.toSortedMap(),
             )
     }
 }
