@@ -443,6 +443,11 @@
     <string name="load_suggestion_load_up_easier">Up from %1$s — last time had more in reserve than asked.</string>
     <!-- Example: "Same weight — 9 of 12 reps last time." -->
     <string name="load_suggestion_hold">Same weight — %1$d of %2$d %3$s last time.</string>
+    <!-- The top of the range came up, but the plan adds sets this week, so the load waits. -->
+    <plurals name="load_suggestion_sets_added">
+        <item quantity="one">Same weight — the plan adds a set this week.</item>
+        <item quantity="other">Same weight — the plan adds %1$d sets this week.</item>
+    </plurals>
     <string name="load_suggestion_hold_harder">Same weight — %1$d %2$s last time, but closer to failure than asked.</string>
     <!-- Example: "Lighter — 6 reps last time, and the range starts at 8." -->
     <string name="load_suggestion_back_off">Lighter — %1$d %2$s last time, and the range starts at %3$d.</string>
@@ -535,10 +540,14 @@
     <string name="training_plan_sets_added">Sets added each cycle</string>
     <!-- One option of the segmented control above, for example "+1". -->
     <string name="training_plan_sets_added_option">+%1$d</string>
+    <!-- The first option of the same control: the set count holds and progress comes from load. -->
+    <string name="training_plan_sets_added_none">None</string>
     <!-- Example: "24 sets for chest" -->
     <string name="training_plan_volume_warning_muscle">%1$d %2$s for %3$s</string>
     <!-- %1$s is a list of the above, for example "24 sets for chest and 21 sets for triceps". -->
-    <string name="training_plan_volume_warning">At its heaviest week this plan asks for %1$s — past the 20 or so sets a week most lifters recover from. Add fewer sets each cycle, start with fewer, or deload sooner.</string>
+    <string name="training_plan_volume_warning">At its heaviest week this plan asks for %1$s — past the 20 or so sets a week most lifters recover from. Start with fewer sets, or train these muscles with fewer exercises.</string>
+    <!-- The same warning for a plan that adds sets each cycle, where adding fewer is one more way out. -->
+    <string name="training_plan_volume_warning_ramp">At its heaviest week this plan asks for %1$s — past the 20 or so sets a week most lifters recover from. Add fewer sets each cycle, start with fewer, or train these muscles with fewer exercises.</string>
     <!-- %1$s is a list of the muscle entries above, for example "4 sets for lats and 3 sets for calves". -->
     <string name="training_plan_volume_low_warning">At its heaviest week this plan asks for only %1$s — under the 6 or so sets a week it takes to hold on to what a muscle has. Add sets, or leave it if that muscle is not a priority.</string>
     <!-- Example: "Legs reaches 14 sets of high-cost lifts in one session, past the 10 or so a session usually holds." -->
@@ -570,7 +579,9 @@
     <string name="plan_targets_use_load_percent">Use %1$d%%</string>
     <string name="training_plan_rebuild_targets">Rebuild every target</string>
     <string name="training_plan_rebuild_targets_note">Off, only days and exercises without a target get one. On, the whole plan is written again from these settings and any change you made to an exercise is lost.</string>
-    <string name="training_plan_generation_info"><![CDATA[Every set gets a rep range and an effort target. Reps in reserve tightens from <b><color-surface-variant>%1$s</color-surface-variant></b> in the first cycle to the hardest in the last, and each exercise gains the sets added each cycle, a high-cost lift at half the pace. Change any of it afterwards.]]></string>
+    <string name="training_plan_generation_info"><![CDATA[Every set gets a rep range and an effort target. Reps in reserve tightens from <b><color-surface-variant>%1$s</color-surface-variant></b> in the first cycle to the hardest in the last, and each exercise keeps its sets, so the weight does the progressing. Change any of it afterwards.]]></string>
+    <!-- The same note for a plan that adds sets each cycle. %2$d is the most sets an exercise gains in a block. -->
+    <string name="training_plan_generation_info_ramp"><![CDATA[Every set gets a rep range and an effort target. Reps in reserve tightens from <b><color-surface-variant>%1$s</color-surface-variant></b> in the first cycle to the hardest in the last, and each exercise gains the sets added each cycle, up to %2$d more, a high-cost lift at half the pace. The weight holds in a week that adds sets. Change any of it afterwards.]]></string>
 
     <!-- Errors -->
     <string name="generic_error_title">Unexpected error</string>

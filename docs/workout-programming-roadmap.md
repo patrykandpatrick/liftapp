@@ -7,6 +7,9 @@ per muscle both logged and planned, prescription authored in the plan per set an
 workout, mesocycles with deloads, load suggestions with their reasons, and a set ramp the user
 chooses, slowed for the lifts that cost most to recover from.
 
+Since then, [load-led progression and a capped set ramp](#load-led-progression-and-a-capped-set-ramp)
+has turned the set ramp off by default and capped it when on.
+
 | Phase | State |
 | --- | --- |
 | 2 — Classification, progression metadata, shoulder split | **Done**, `538c0069`, schema 14 |
@@ -22,6 +25,7 @@ chooses, slowed for the lifts that cost most to recover from.
 | Fatigue cost and a chosen set ramp | **Done**, `2c7426a9`, schema 17 |
 | Early version-1 development databases | **Done**, `Migration1To12`, no schema |
 | Muscle tiers and volume credit | **Done**, `Migration17To18`, schema 18 |
+| Load-led progression and a capped set ramp | **Done**, no schema |
 
 Each shipped phase keeps its section below, with what actually happened recorded at the top of it
 and the follow-up fixes named there. The plan is left as written underneath: where the two
@@ -46,7 +50,9 @@ order of what a user would notice first.
    the catalog and counting nothing for a tertiary muscle took that plan from 12 muscles to 10 at
    its peak and from 7 to 4 in its first cycle, with lats going from 61 sets a week to 42. What is
    left mostly follows from eight-exercise routines ramping from 3 sets to 6, each run 2.3 times a
-   week; whether the thresholds or the default starting sets are too eager is still undecided.
+   week. Decided since: the ramp, not the thresholds, is what is too eager, and
+   [load-led progression](#load-led-progression-and-a-capped-set-ramp) turns it off by default and
+   caps it when on.
 
 2. **Fixed: a development database from before the routine-item rework crashed on upgrade.**
    Version 1 held two shapes over the rewrite's early life. `Migration1To12` assumed the later one,
@@ -119,11 +125,14 @@ Found there and fixed:
 
 To decide:
 
-- [ ] **Are the heavy-volume warnings too eager?** The defaults flag twelve muscles. Measure what
+- [x] **Are the heavy-volume warnings too eager?** The defaults flag twelve muscles. Measure what
       a plain Push/Pull plan really delivers before touching the 20-set ceiling. The generator
       credits a full set to each top-tier muscle and scales a 3-day cycle by 7/3, either of which
       could overcount. If the numbers are right, lower the default starting sets or sets added;
-      if they are inflated, fix the accounting.
+      if they are inflated, fix the accounting. *Decided: the accounting was partly inflated and
+      is fixed; the rest is the per-exercise ramp, so the sets added go to none by default and
+      are capped — see [load-led progression](#load-led-progression-and-a-capped-set-ramp). The
+      20-set ceiling stays.*
 
 To build, in the order a user would meet them:
 
@@ -143,8 +152,9 @@ To build, in the order a user would meet them:
 - A percentage of one-rep max overrides the progression policy and is not capped, and a bodyweight
   lift is never offered one.
 - The generator never writes a percentage: a load is authored, or suggested from history.
-- The set ramp is per exercise and cannot see two exercises sharing a muscle. The configurator
-  warns where that adds up, rather than the generator moving sets between exercises.
+- The set ramp is per exercise. It sees two exercises sharing a muscle only within one session,
+  through the [session cap](#load-led-progression-and-a-capped-set-ramp); across the week the
+  configurator warns where that adds up, rather than the generator moving sets between exercises.
 - A set added during a workout has no target.
 - Ten high-cost sets in a session is a judgement call rather than a landmark, which is why it only
   warns.
@@ -810,6 +820,10 @@ With per-cycle targets authored in Phase 5, the RIR ramp (3 → 2 → 1 → 0–
 > would have frozen the load for all but the first week of every block. That ramp is scheduled, not
 > a response to how a session went, and so is not the choice the rule is about.
 >
+> *Superseded by [load-led progression](#load-led-progression-and-a-capped-set-ramp), which
+> restores the rule: with the ramp off by default and capped at two sets, holding the load in a
+> week that adds one costs at most two weeks of a block.*
+>
 > **A load can also be authored.** Since `d4a2ded9`, `SetTarget.loadPercent` is set per set in the
 > targets editor, as a percentage of one-rep max, on loaded exercises only — on a bodyweight lift it
 > would be a share of the whole mass moved, not what the user sets. The editor offers the percentage
@@ -898,7 +912,8 @@ trained, which took a muscle hit by three exercises twice a week from 18 sets to
 hit once a week below maintenance. The configurator now asks how many sets each exercise gains per
 accumulating cycle, none to three — the reference's "one to three sets a week" — and the starting
 count, which was fixed at three. One a cycle is the default, which for a four-week block is exactly
-what the doubling ramp produced.
+what the doubling ramp produced. *The default becomes none, and the ramp is capped, in
+[load-led progression](#load-led-progression-and-a-capped-set-ramp).*
 
 **It warns past what most lifters recover from.** The configurator runs the generator on the
 values as they stand and folds the heaviest week the same way planned volume is folded. A muscle
@@ -923,6 +938,116 @@ It changes three things, and never whether an exercise is allowed:
 - When a stall's answer is to reduce volume elsewhere, the advice names the highest-cost other
   exercise in the same workout that shares a main muscle. Only that workout is read, so a lift on
   another day is never named.
+
+## Load-led progression and a capped set ramp
+
+> **Done, no schema.** Decided after the volume warnings kept firing on default plans: the
+> reference's [Week to week](workout-programming.md#week-to-week-overload) and
+> [mesocycle](workout-programming.md#block-to-block-the-mesocycle) sections now say what is below.
+>
+> Built as planned, with three differences. The configurator labels the zero option "None"
+> rather than "No added sets"; it was already first. `SetsAdded` is a reason of its own, carrying
+> the sets added, rather than a `Hold` carrying it: the load it gives is the last one, as a hold's
+> is, and the sentence needs the count for its plural. And an assisting lift's added set counts
+> against the session limit too, at half a set, so two lifts sharing a muscle reach it sooner than
+> the main lift's own sets alone would suggest. The session limit is
+> `TargetGenerator.SESSION_SETS_PER_MUSCLE`, the per-block cap
+> `GenerationParameters.MAX_SETS_ADDED_PER_BLOCK`.
+>
+> **Seen on the emulator**, on the Push/Pull test plan (two eight-exercise routines and a rest day,
+> so each routine runs 7/3 times a week, five-cycle blocks):
+>
+> - The configurator opens on "None". With +1 a cycle the generated counts stop at +2 (Leg raise
+>   3, 4, 5, 5), the deload halves them (5 → 3, 3 → 2), the second block restarts at 3, and Squat
+>   and Deadlift climb at half the pace. The five Push presses and the three Pull rows hold at 3
+>   throughout: chest, front delts, triceps and lats already pass 8 sets in those sessions.
+> - With +1 and +3 the heaviest week is the same, front delts at 29 — the cap, not the rate, sets
+>   the peak. Before this change the same plan reached lats at 42.
+> - Two seeded overhead press sessions at the top of the range: on the Pull day of cycle 2, where
+>   the press goes from 3 sets to 4, the first set is pre-filled at the same 40 kg with "Same
+>   weight — the plan adds a set this week". On cycle 4, where it stays at 5, the same history
+>   gives 42.5 kg and the usual load-up reason.
+>
+> Found there and fixed: the configurator's note still said every exercise gains the sets added
+> each cycle, and the heavy-volume card told a plan adding none to "add fewer sets each cycle".
+> Both now depend on the option: the note says the weight does the progressing, or names the cap
+> and the held weight; the card drops the ramp from its advice when there is none. The targets
+> editor's card uses the neutral wording.
+>
+> Re-measured, and still open: **the test plan warns with no sets added at all** — front delts 25,
+> chest, lats and triceps 21. That is the routines, not the ramp: three presses on Push plus an
+> overhead press on Pull, each day run more than twice a week. The warning is now right about
+> them, which is what it was for. Two smaller things the emulator showed:
+>
+> - With a ramp, the extra sets land wherever a session has room, which on this plan is Leg raise,
+>   Flutter kick and the Pull day's overhead press, taking abs to 23 a week. The cap keeps that
+>   bounded, but it is not where a lifter would choose to grow; ramping only the muscles the user
+>   prioritises would fix it.
+> - The session limit checks only the main muscles of the lift gaining a set. Its half-set credit to
+>   an assisting muscle is counted toward later checks, but never itself refused, so an assisting
+>   muscle can drift a little past 8.
+
+**Why the ramp had to change.** The reference states the climb per muscle, "one to three sets a
+week"; the generator adds it per exercise. A muscle trained by three exercises twice a week gains
+six sets a week per cycle at the default of one, and nothing stops it: a block ramps until its
+deload, and a plan without deloads is one block, so a twelve-week plan takes every exercise from 3
+sets to 14. The default plan's peak — ten muscles at 20 sets or more, lats at 42, eight-exercise
+sessions going from 24 sets to 48 — follows from that, not from the thresholds. Adding sets week to
+week is also the weakest-supported part of the model: the evidence is for more volume, not rising
+volume, and RP gates each addition on recovery, which the app cannot see.
+
+What changes:
+
+1. **Sets hold by default.** `GenerationParameters.DEFAULT_SETS_ADDED_PER_CYCLE` becomes 0, and the
+   configurator lists "None" first. The 0–3 choice stays. A block's difficulty comes from
+   the RIR ramp and the load suggestion, both already built. A plan that was started earlier keeps
+   the `setsAddedPerCycle` stored in its `PlanSettings`; only a new plan takes the new default.
+
+2. **The ramp is capped at two sets over the start, per block.** `setCountFor` adds
+   `min(added, MAX_SETS_ADDED_PER_BLOCK)`, with the cap at 2. It applies after a high-cost lift's
+   halving, so such a lift reaches it more slowly rather than less far. This bounds a plan without
+   deloads as well as one with them. The deload still halves the last accumulating week's count.
+
+3. **An added set is withheld where it would crowd one session.** The generator works one
+   (cycle, day) at a time and hands out the day's added sets one round at a time, in routine order.
+   It skips an exercise when one more set would credit any of its main muscles past 8 sets in that
+   session, counted with the same tiered credit `MuscleVolume` uses. The base sets are never
+   touched, even when they alone pass 8: the cap withholds what the ramp would add, never what the
+   user wrote. The 8 is the top of the reference's 6–8 per-session range, and like it, it is a
+   judgement call rather than a landmark.
+
+4. **Load or volume in a week, not both.** `SuggestLoadUseCase` takes whether the plan gives the
+   exercise more sets in this session than on the same day of the cycle before. If it does, a
+   `LoadUp` becomes a new `SuggestionReason.SetsAdded`, which holds the load and reads "Same
+   weight — the plan adds a set this week". A back-off and every stall step are unaffected, because
+   neither raises the load. The first week of a block is never an addition, since it follows a
+   deload. With the cap, the load is held for at most two weeks of a block, and only for a user who
+   chose the ramp. This reverses the Phase 7 note that load and volume may progress together: that
+   note was right about an uncapped ramp that added sets almost every week, and is wrong about
+   this one. `GetLoadAdviceUseCase` already places the session in its cycle through
+   `PlanSchedule.positionOf` for the deload flag; it needs one more read, the stored target for the
+   same day and exercise one cycle earlier. A count edited by hand counts like a generated one.
+
+5. **The volume check reads the capped generator.** Nothing changes in `CheckPlanVolumeUseCase`,
+   which runs the generator and folds its heaviest week, but its test fixtures assume the uncapped
+   ramp and need new numbers. Re-measure the default plan afterwards; the expectation is that the
+   heavy-volume card fires on none, or nearly none, of its muscles.
+
+6. **Stale KDoc goes with the code.** `TargetGenerator`'s class comment ("Set count ramps up"),
+   `setCountFor`, `DEFAULT_SETS_ADDED_PER_CYCLE` ("the bottom of the reference's one to three") and
+   `SuggestLoadUseCase.invoke` ("A plan adding sets this cycle does not hold the load back") all
+   describe the old rule.
+
+**Verify:** generator tests for the default holding the count flat across a block, the cap at
++2 in a long block and a no-deload plan, the high-cost halving under the cap, the session cap
+withholding a set but never removing a base set, and the deload halving the capped count;
+suggestion tests for `LoadUp` becoming `SetsAdded` only in an adding week, and a back-off passing
+through. On the emulator, the default plan's targets read flat from week to week, and with +1 a
+cycle the second and third weeks show the held load and its reason.
+
+Not in this change, and worth weighing after it: ramping per muscle rather than per exercise, and
+starting the next block a set higher when the last one went well. Both answer "how should volume
+grow" better than a capped per-exercise ramp, but each is a larger piece of work.
 
 ## Cross-cutting
 

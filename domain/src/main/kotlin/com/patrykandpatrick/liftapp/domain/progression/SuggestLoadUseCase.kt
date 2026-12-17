@@ -34,11 +34,11 @@ class SuggestLoadUseCase @Inject constructor() {
 
     /**
      * [history] is most recent first. [isDeloadWeek] says the session being planned falls in the
-     * plan's deload week.
+     * plan's deload week, and [addedSets] how many more sets the plan asks of this exercise than on
+     * the same day a cycle earlier.
      *
-     * A plan adding sets this cycle does not hold the load back. The reference says to progress one
-     * or the other, but the set ramp is scheduled rather than chosen, and a generated plan steps it
-     * up in most weeks of a block — honouring the rule would leave the load stuck for the block.
+     * Load or volume, not both: where the plan adds sets, a load that would have gone up holds
+     * instead. A back-off and a stall still apply, since neither raises the load.
      */
     operator fun invoke(
         history: List<ExerciseSession>,
@@ -47,6 +47,7 @@ class SuggestLoadUseCase @Inject constructor() {
         loadIncrement: Double?,
         massUnit: MassUnit,
         isDeloadWeek: Boolean = false,
+        addedSets: Int = 0,
     ): LoadSuggestion? {
         // Reps-only exercises never get a load suggestion: the smallest step their equipment
         // offers is a large fraction of what they carry.
@@ -74,7 +75,13 @@ class SuggestLoadUseCase @Inject constructor() {
             if (stall >= MINIMUM_SESSIONS) {
                 SuggestionReason.Stalled(escalationFor(stall), stall)
             } else {
-                progressionReason(lastSet, target)
+                progressionReason(lastSet, target).let { reason ->
+                    if (reason is SuggestionReason.LoadUp && addedSets > 0) {
+                        SuggestionReason.SetsAdded(addedSets)
+                    } else {
+                        reason
+                    }
+                }
             }
 
         val raw = loadFor(reason, lastLoad, lastSet, sessions, target, massUnit)
@@ -176,6 +183,7 @@ class SuggestLoadUseCase @Inject constructor() {
                     lastLoad
                 }
             is SuggestionReason.Hold,
+            is SuggestionReason.SetsAdded,
             is SuggestionReason.Capped,
             is SuggestionReason.Deload,
             is SuggestionReason.PercentOfOneRepMax -> lastLoad
@@ -332,6 +340,7 @@ class SuggestLoadUseCase @Inject constructor() {
                 // Only ever built with no offset to take away; see forPercent.
                 is SuggestionReason.PercentOfOneRepMax,
                 is SuggestionReason.Hold,
+                is SuggestionReason.SetsAdded,
                 is SuggestionReason.BackOff,
                 is SuggestionReason.Stalled -> this
             }

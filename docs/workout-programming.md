@@ -81,7 +81,10 @@ chart mappers did not, and the dashboard's tonnage did not either. An unweighted
 plot a one-rep max of zero.
 
 Everything Part 5 lists has shipped. Item 7, per-exercise fatigue cost, was the last, built with a
-set ramp the user chooses; the roadmap records how.
+set ramp the user chooses; the roadmap records how. Part 3 has since moved progression onto load
+and reps, with that ramp off by default and capped when on; the roadmap's
+[load-led progression](workout-programming-roadmap.md#load-led-progression-and-a-capped-set-ramp)
+records how.
 
 ## What the app actually has to decide
 
@@ -180,9 +183,9 @@ distinct app behaviours ([RP Strength][rpvol]):
 | Landmark | Value | What the app does with it |
 | --- | --- | --- |
 | **MV** — maintenance | ~6 sets/muscle/week | The deload target, and the floor for a muscle the user is not prioritising. |
-| **MEV** — minimum effective | ~8–10 sets for most trained lifters | Where a block starts. |
-| **MAV** — maximum adaptive | ~10–20 sets | The band a block progresses through. |
-| **MRV** — maximum recoverable | Individual; ~20+ | Where a block ends and a deload is due. |
+| **MEV** — minimum effective | ~8–10 sets for most trained lifters | The least a block should hold, and where an opted-in ramp starts. |
+| **MAV** — maximum adaptive | ~10–20 sets | Where a block should sit; an opted-in ramp climbs within it. |
+| **MRV** — maximum recoverable | Individual; ~20+ | A ceiling to warn at, never a target to reach. |
 
 The 2024/2025 meta-regressions by Pelland et al. are the best current dose-response data, and they
 split the two goals cleanly: **strength** shows strong diminishing returns and a functional plateau
@@ -334,18 +337,41 @@ The equipment row matters more than it looks. A 2 kg dumbbell jump on a 10 kg la
 load increase — a full rep range's worth. **On small-load exercises the app must progress reps, not
 load**, and should refuse to suggest a load increment that exceeds ~10% of current load.
 
-Alternatively, progress volume: add 1–3 sets per week from MEV toward MRV, gated on recovery — 2–3
-sets if recovery was good, 1 if moderate, none if the user is struggling ([RP Strength][rpvol]).
+**Load and reps are the engine; the set count holds.** Within a block, an exercise keeps the set
+count it starts with, and progress comes from the policy above — load, or reps where the load step
+is too coarse — together with the RIR ramp below. That is enough overload for the block, and it
+needs none of the recovery judgement that adding volume does.
 
-**Progress load *or* volume in a given week, not both.**
+Adding sets is the alternative RP describes: 1–3 sets a week from MEV toward MRV, gated on recovery
+— 2–3 if recovery was good, 1 if moderate, none if the user is struggling ([RP Strength][rpvol]).
+The app offers it as an opt-in and does not default to it, for three reasons:
 
-The app reads this as a choice between two responses to the last session, which is how this section
-frames volume. It does not cover the mesocycle's scheduled volume ramp below: that adds sets in most
-weeks of a block, and holding the load whenever it did would freeze the load for the whole block.
+- **The evidence is for higher volume, not for rising volume.** Pelland et al. show more weekly
+  sets growing more muscle across lifters; that is not a finding that adding sets week by week
+  beats holding a sound volume. Trained men who kept their usual weekly sets gained muscle and
+  strength, and raising those sets by 30% or 60% did not clearly add to it — a small trial, 29
+  finishers, but the most direct test there is ([Barsuhn et al. 2025][barsuhn]).
+- **The app cannot gate it on recovery.** It has no recovery signal, so a ramp it writes is a
+  schedule, which is the version RP does not describe.
+- **Sets compound where load does not.** RP's rate is per muscle; a set added to each
+  exercise is several per muscle, since most muscles are trained by more than one exercise more
+  than once a week. Every added set also lengthens the session.
+
+**When sets are added, they are capped.** An exercise gains at most two sets over its starting
+count in a block, however many cycles the block has. A set is not added to a session where it
+would take one of the exercise's main muscles past eight sets — the top of the
+[per-session soft ceiling](#volume). The cap only ever withholds sets the ramp would add; it never
+removes ones the user wrote.
+
+**Progress load *or* volume in a given week, not both.** In a cycle where the plan gives an
+exercise more sets than the cycle before, its load is not raised: the suggestion holds or backs
+off, and says the extra set is why. With the ramp capped, that holds the load for at most two weeks
+of a block. This is the cost of choosing the ramp, and it is meant to be visible.
 
 ### Block to block: the mesocycle
 
-A block is 4–6 weeks of accumulation followed by a deload. Two things ramp across it:
+A block is 4–6 weeks of accumulation followed by a deload. Effort ramps across it by default, and
+volume only when the user chooses:
 
 **RIR ramps down.** Start at 3–4 RIR and finish at 0–1, dropping about 1 RIR every 1–2 weeks
 ([RP Strength][rpprog]). This is fatigue management: early weeks buy volume cheaply, the last week
@@ -355,9 +381,12 @@ extracts maximum stimulus right before the reset.
 W1  3 RIR    W2  2 RIR    W3  1 RIR    W4  0–1 RIR    W5  deload
 ```
 
-**Volume ramps up**, MEV → MRV, evenly spaced — in the app, by the sets per cycle the user chooses,
-with a warning where a muscle's weekly sets reach 20. RP's worked example: 10 → 13 → 16 → 20 sets
-over four weeks, then a deload at ~6.
+**Volume holds, unless the user ramps it.** By default every accumulating week asks for the same
+sets, so the block's growing difficulty comes from the falling RIR and the rising load. A user who
+opts in gets the capped ramp from [Week to week](#week-to-week-overload): one to three sets per
+cycle, at most two over the start, with a warning where a muscle's weekly sets reach 20. RP's
+worked example climbs further — 10 → 13 → 16 → 20 sets over four weeks, then a deload at ~6 — and
+assumes a coach judging recovery each week, which the app cannot do.
 
 **The deload.** Surveyed strength and physique athletes deload for 6.4 ± 1.7 days every 5.6 ± 2.3
 weeks ([Bell et al. 2024][deloadsurvey]), which rounds to *about a week every 4–6*. The composition
@@ -643,6 +672,7 @@ users read it as the app giving up.
 [nearfail]: https://pmc.ncbi.nlm.nih.gov/articles/PMC10161210/
 [rpvol]: https://rpstrength.com/blogs/articles/training-volume-landmarks-muscle-growth
 [rpprog]: https://rpstrength.com/blogs/articles/progressing-for-hypertrophy
+[barsuhn]: https://pubmed.ncbi.nlm.nih.gov/39665246/
 [rpe]: https://rippedbody.com/rpe/
 [mass]: https://massresearchreview.com/2023/05/22/rpe-and-rir-the-complete-guide/
 [rirsbs]: https://www.strongerbyscience.com/reps-in-reserve/

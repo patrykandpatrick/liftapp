@@ -45,6 +45,12 @@ sealed interface SuggestionReason {
         val harderThanAsked: Boolean = false,
     ) : SuggestionReason
 
+    /**
+     * The top of the rep range came up, but the plan asks for [sets] more sets than a cycle ago, so
+     * the load holds: one variable progresses at a time.
+     */
+    data class SetsAdded(val sets: Int) : SuggestionReason
+
     /** The range was missed once the effort is accounted for: give some back. */
     data class BackOff(
         val achievedReps: Int,

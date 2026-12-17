@@ -31,6 +31,28 @@ class SuggestLoadUseCaseTest {
     }
 
     @Test
+    fun `A week the plan adds sets holds a load that would have gone up, and says why`() {
+        val suggestion =
+            suggest(
+                session(100.0, reps = 12, rir = 2),
+                session(100.0, reps = 11),
+                target = NARROW_TARGET,
+                addedSets = 1,
+            )
+
+        assertEquals(SuggestionReason.SetsAdded(1), suggestion?.reason)
+        assertEquals(100.0, suggestion!!.load)
+    }
+
+    @Test
+    fun `A week the plan adds sets still backs off a missed range`() {
+        val suggestion =
+            suggest(session(100.0, reps = 6, rir = 2), session(100.0, reps = 9), addedSets = 1)
+
+        assertIs<SuggestionReason.BackOff>(suggestion?.reason)
+    }
+
+    @Test
     fun `Reps still to find inside the range holds the load and says why`() {
         val suggestion = suggest(session(100.0, reps = 9, rir = 2), session(100.0, reps = 8))
 
@@ -426,6 +448,7 @@ class SuggestLoadUseCaseTest {
         target: SetTarget = TARGET,
         massUnit: MassUnit = MassUnit.Kilograms,
         isDeloadWeek: Boolean = false,
+        addedSets: Int = 0,
     ): LoadSuggestion? =
         useCase(
             history = history.toList(),
@@ -434,6 +457,7 @@ class SuggestLoadUseCaseTest {
             loadIncrement = 2.5,
             massUnit = massUnit,
             isDeloadWeek = isDeloadWeek,
+            addedSets = addedSets,
         )
 
     private fun session(load: Double, reps: Int, rir: Int? = 2, isDeload: Boolean = false) =

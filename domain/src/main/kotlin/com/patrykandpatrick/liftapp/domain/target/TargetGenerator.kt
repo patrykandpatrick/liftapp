@@ -1,6 +1,8 @@
 package com.patrykandpatrick.liftapp.domain.target
 
+import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
 import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
+import com.patrykandpatrick.liftapp.domain.muscle.MuscleVolume
 import com.patrykandpatrick.liftapp.domain.plan.Plan
 import com.patrykandpatrick.liftapp.domain.routine.RoutineExerciseItem
 import com.patrykandpatrick.liftapp.domain.workout.ExerciseSet
@@ -14,13 +16,15 @@ import kotlin.math.roundToInt
  * materialises one row per date. That is what makes every cell editable afterwards without any
  * merge logic — an edited target is simply the row that is there.
  *
- * Two things ramp across a block, and only these two, because the reference is emphatic that
- * complex periodization does not change outcomes:
+ * At most two things ramp across a block, because the reference is emphatic that complex
+ * periodization does not change outcomes:
  *
  * - **RIR ramps down**, from [GenerationParameters.startingRir] to the bottom of the role's band.
  *   Early cycles buy volume cheaply; the last extracts the most stimulus before a reset.
- * - **Set count ramps up** by the sets the user chose to add each accumulating cycle — the MEV →
- *   MRV climb — and more slowly for a lift that costs more to recover from.
+ * - **Set count holds**, unless the user chose to add sets each accumulating cycle. Then it climbs,
+ *   more slowly for a lift that costs more to recover from, and is capped twice: per exercise by
+ *   [GenerationParameters.MAX_SETS_ADDED_PER_BLOCK], and per session by [SESSION_SETS_PER_MUSCLE].
+ *   Progress otherwise comes from the load suggestion.
  *
  * Both read [Mesocycle], so a block that ends in a deload starts the next one over rather than
  * ramping straight through. The deload itself is the reference's composition: sets roughly halved,
@@ -39,21 +43,25 @@ class TargetGenerator @Inject constructor() {
         cycles: Iterable<Int> = 0 until parameters.cycleCount,
     ): List<ExerciseTarget> = buildList {
         cycles.forEach { cycleIndex ->
+            val position =
+                parameters.mesocycle.accumulationPosition(cycleIndex, parameters.cycleCount)
             plan.items.forEachIndexed { itemOrderIndex, item ->
                 val routine = (item as? Plan.Item.Routine)?.routine ?: return@forEachIndexed
-                routine.exercises
-                    .distinctBy { it.id }
-                    .forEach { exercise ->
-                        add(
-                            target(
-                                exercise = exercise,
-                                planID = plan.id,
-                                cycleIndex = cycleIndex,
-                                itemOrderIndex = itemOrderIndex,
-                                parameters = parameters,
-                            )
+                val exercises = routine.exercises.distinctBy { it.id }
+                val setCounts = sessionSetCounts(exercises, position, parameters)
+                exercises.forEach { exercise ->
+                    add(
+                        target(
+                            exercise = exercise,
+                            planID = plan.id,
+                            cycleIndex = cycleIndex,
+                            itemOrderIndex = itemOrderIndex,
+                            parameters = parameters,
+                            position = position,
+                            accumulatedSets = setCounts.getValue(exercise.id),
                         )
-                    }
+                    )
+                }
             }
         }
     }
@@ -64,11 +72,11 @@ class TargetGenerator @Inject constructor() {
         cycleIndex: Int,
         itemOrderIndex: Int,
         parameters: GenerationParameters,
+        position: AccumulationPosition,
+        accumulatedSets: Int,
     ): ExerciseTarget {
         val prescription = TargetPrescriptions.of(exercise.type, exercise.role, parameters.intent)
         val isDeload = parameters.mesocycle.isDeload(cycleIndex)
-        val position = parameters.mesocycle.accumulationPosition(cycleIndex, parameters.cycleCount)
-        val accumulatedSets = setCountFor(position, parameters, exercise.fatigueCost)
         val set =
             prescription
                 .setTarget(
@@ -129,21 +137,60 @@ class TargetGenerator @Inject constructor() {
     private fun deloadSets(accumulatedSets: Int): Int = ((accumulatedSets + 1) / 2).coerceAtLeast(1)
 
     /**
-     * The base count plus [GenerationParameters.setsAddedPerCycle] for every accumulating cycle
-     * before this one. A deload reads the last accumulating cycle's count, not one past it.
+     * Each exercise's set count for one session: the base count for all, then the sets the ramp
+     * adds, handed out a round at a time in routine order so the first exercise cannot take the
+     * whole session's room. A set is withheld where it would credit one of the exercise's main
+     * muscles past [SESSION_SETS_PER_MUSCLE] in the session. Base sets are never withheld, even
+     * past it: the cap holds back what the ramp would add, never what the user asked for.
      *
-     * A high-cost lift grows at half the rate, so the extra sets of a block land where recovery can
-     * afford them. The reference states the climb per muscle rather than per exercise, and this
-     * cannot see two exercises sharing a muscle; the volume check warns where that adds up too far.
+     * A deload reads the last accumulating cycle's counts, not one past them.
      */
-    private fun setCountFor(
+    private fun sessionSetCounts(
+        exercises: List<RoutineExerciseItem>,
         position: AccumulationPosition,
         parameters: GenerationParameters,
-        fatigueCost: FatigueCost,
+    ): Map<Long, Int> {
+        val counts = exercises.associateTo(mutableMapOf()) { it.id to parameters.baseSetCount }
+        val wanted = exercises.associate { it.id to setsAddedFor(position, parameters, it) }
+        var volume =
+            exercises.fold(MuscleVolume.Empty) { sum, exercise ->
+                sum + exercise.volumeOf(parameters.baseSetCount)
+            }
+        for (round in 1..(wanted.values.maxOrNull() ?: 0)) {
+            exercises
+                .filter { wanted.getValue(it.id) >= round }
+                .forEach { exercise ->
+                    val withOneMore = volume + exercise.volumeOf(1)
+                    val crowds =
+                        exercise.primaryMuscles.any { withOneMore[it] > SESSION_SETS_PER_MUSCLE }
+                    if (!crowds) {
+                        volume = withOneMore
+                        counts[exercise.id] = counts.getValue(exercise.id) + 1
+                    }
+                }
+        }
+        return counts
+    }
+
+    /**
+     * [GenerationParameters.setsAddedPerCycle] for every accumulating cycle before this one, at
+     * half the rate for a high-cost lift, and never more than
+     * [GenerationParameters.MAX_SETS_ADDED_PER_BLOCK]. The cap applies after the halving, so a
+     * high-cost lift reaches it later rather than stopping short of it.
+     */
+    private fun setsAddedFor(
+        position: AccumulationPosition,
+        parameters: GenerationParameters,
+        exercise: RoutineExerciseItem,
     ): Int {
         val added = minOf(position.index, position.length - 1) * parameters.setsAddedPerCycle
-        return parameters.baseSetCount + if (fatigueCost == FatigueCost.High) added / 2 else added
+        val paced = if (exercise.fatigueCost == FatigueCost.High) added / 2 else added
+        return minOf(paced, GenerationParameters.MAX_SETS_ADDED_PER_BLOCK)
     }
+
+    /** Cardio is no set of any muscle, as in the volume the plan is checked against. */
+    private fun RoutineExerciseItem.volumeOf(sets: Int): MuscleVolume =
+        if (type == ExerciseType.Cardio) MuscleVolume.Empty else MuscleVolume.of(sets, this)
 
     private fun SetTarget.withHighFatigueReps(): SetTarget =
         copy(
@@ -151,15 +198,21 @@ class TargetGenerator @Inject constructor() {
             maxReps = minOf(maxReps, HIGH_FATIGUE_MAX_REPS),
         )
 
-    private companion object {
+    companion object {
+        /**
+         * The top of the reference's 6–8 hard sets per muscle in one session, past which most of a
+         * session's effect is already captured. A judgement call, like the range it comes from.
+         */
+        const val SESSION_SETS_PER_MUSCLE = 8.0
+
         /** The reference's "+2–3 RIR"; the top of that, because a deload should be unmistakable. */
-        const val DELOAD_RIR_INCREASE = 3
+        private const val DELOAD_RIR_INCREASE = 3
 
         /**
          * Past ten, a set of a heavy squat or hinge ends on breathing and technique before the
          * muscles it is meant to train — five sets of fifteen deadlifts is the case this rules out.
          */
-        const val HIGH_FATIGUE_MAX_REPS = 10
+        private const val HIGH_FATIGUE_MAX_REPS = 10
     }
 }
 
@@ -180,8 +233,17 @@ data class GenerationParameters(
     companion object {
         const val DEFAULT_STARTING_RIR = 3
 
-        /** One a cycle is the bottom of the reference's "one to three sets a week". */
-        const val DEFAULT_SETS_ADDED_PER_CYCLE = 1
+        /**
+         * None: progress comes from load and reps, and the set count holds. Adding sets is the
+         * user's choice, because the app cannot tell whether they are recovering from the last.
+         */
+        const val DEFAULT_SETS_ADDED_PER_CYCLE = 0
+
+        /**
+         * However long the block, an exercise ends it at most this many sets over its start. It
+         * also bounds a plan with no deloads, which is one block for its whole length.
+         */
+        const val MAX_SETS_ADDED_PER_BLOCK = 2
 
         val setsAddedPerCycleOptions = 0..3
     }

@@ -9,6 +9,7 @@ import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
 import com.patrykandpatrick.liftapp.domain.plan.GetActivePlanUseCase
 import com.patrykandpatrick.liftapp.domain.plan.GetPlanUseCase
 import com.patrykandpatrick.liftapp.domain.plan.Plan
+import com.patrykandpatrick.liftapp.domain.target.ExerciseTarget
 import com.patrykandpatrick.liftapp.domain.target.SetTarget
 import com.patrykandpatrick.liftapp.domain.unit.MassUnit
 import com.patrykandpatrick.liftapp.domain.workout.ExerciseSet
@@ -20,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 
@@ -87,6 +89,27 @@ class GetLoadAdviceUseCaseTest {
 
         val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
         assertIs<SuggestionReason.Deload>(suggestion.reason)
+    }
+
+    @Test
+    fun `A day the plan adds sets to holds a load that would have gone up`() = runTest {
+        // One-day cycles: the second day asks one set more than the first.
+        val advice =
+            useCase(history = twoSessions(), benchSetsByCycle = listOf(3, 4))
+                .invoke(workout(start = PLAN_START.plusDays(1).atTime(18, 0), goal = topOfRange()))
+
+        val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
+        assertEquals(SuggestionReason.SetsAdded(1), suggestion.reason)
+    }
+
+    @Test
+    fun `A day asking the same sets as the cycle before lets the load go up`() = runTest {
+        val advice =
+            useCase(history = twoSessions(), benchSetsByCycle = listOf(4, 4))
+                .invoke(workout(start = PLAN_START.plusDays(1).atTime(18, 0), goal = topOfRange()))
+
+        val suggestion = assertIs<LoadSuggestion>(advice[BENCH_ID]?.get(0))
+        assertIs<SuggestionReason.LoadUp>(suggestion.reason)
     }
 
     @Test
@@ -199,6 +222,7 @@ class GetLoadAdviceUseCaseTest {
     private suspend fun useCase(
         history: List<ExerciseSetGroup> = emptyList(),
         deloadEveryCycles: Int? = null,
+        benchSetsByCycle: List<Int> = emptyList(),
         getRecentSessions: GetRecentSessionsContract = GetRecentSessionsContract { _, _, _ ->
             history
         },
@@ -230,6 +254,22 @@ class GetLoadAdviceUseCaseTest {
                         },
                     activePlan = preferences.activePlan,
                 ),
+            getExerciseTargets = { planID, cycleIndex, itemOrderIndex ->
+                flowOf(
+                    listOfNotNull(
+                        benchSetsByCycle.getOrNull(cycleIndex)?.let { sets ->
+                            ExerciseTarget(
+                                planID = planID,
+                                cycleIndex = cycleIndex,
+                                planItemOrderIndex = itemOrderIndex,
+                                exerciseID = BENCH_ID,
+                                sets = List(sets) { SetTarget(minReps = 8, maxReps = 9, rir = 2) },
+                                restTime = 2.minutes,
+                            )
+                        }
+                    )
+                )
+            },
             preferenceRepository = preferences,
         )
     }
@@ -264,6 +304,10 @@ class GetLoadAdviceUseCaseTest {
                     )
                 ) + others,
         )
+
+    /** A range the last session's nine reps top out, so the loop would add load. */
+    private fun topOfRange() =
+        Workout.Goal.default.copy(setTargets = listOf(SetTarget(minReps = 8, maxReps = 9, rir = 2)))
 
     /** Four sessions standing still: questioned, deloaded, and now volume elsewhere. */
     private fun fourFlatSessions() =

@@ -3,6 +3,7 @@ package com.patrykandpatrick.liftapp.domain.target
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseRole
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
 import com.patrykandpatrick.liftapp.domain.exercise.FatigueCost
+import com.patrykandpatrick.liftapp.domain.muscle.Muscle
 import com.patrykandpatrick.liftapp.domain.plan.Plan
 import com.patrykandpatrick.liftapp.domain.routine.RoutineExerciseItem
 import com.patrykandpatrick.liftapp.domain.routine.RoutineItemType
@@ -92,16 +93,77 @@ class TargetGeneratorTest {
     }
 
     @Test
-    fun `Set count climbs by the sets added each cycle`() {
+    fun `By default the set count holds, and progress is left to the load`() {
+        val targets = generator(twoDayPlan(), parameters(cycleCount = 4, baseSetCount = 3))
+
+        val setsByCycle = (0..3).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+
+        assertEquals(listOf(3, 3, 3, 3), setsByCycle)
+    }
+
+    @Test
+    fun `Set count climbs by the sets added each cycle, up to two over the start`() {
         val targets =
             generator(
                 twoDayPlan(),
-                parameters(cycleCount = 4, baseSetCount = 3, setsAddedPerCycle = 2),
+                parameters(cycleCount = 5, baseSetCount = 3, setsAddedPerCycle = 1),
+            )
+
+        val setsByCycle = (0..4).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+
+        assertEquals(listOf(3, 4, 5, 5, 5), setsByCycle)
+    }
+
+    @Test
+    fun `A steep ramp reaches the cap at once rather than passing it`() {
+        val targets =
+            generator(
+                twoDayPlan(),
+                parameters(cycleCount = 4, baseSetCount = 3, setsAddedPerCycle = 3),
             )
 
         val setsByCycle = (0..3).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
 
-        assertEquals(listOf(3, 5, 7, 9), setsByCycle)
+        assertEquals(listOf(3, 5, 5, 5), setsByCycle)
+    }
+
+    @Test
+    fun `Added sets are shared out within a session's limit for a muscle`() {
+        val plan = twoDayPlan(exercises = listOf(chestPress(1L), chestPress(2L)))
+
+        val targets =
+            generator(plan, parameters(cycleCount = 3, baseSetCount = 3, setsAddedPerCycle = 1))
+
+        // Six chest sets to start; the first cycle's two additions make eight, and nothing passes
+        // it.
+        val firstSets = (0..2).map { targets.forExercise(1L, cycle = it).setCount }
+        val secondSets = (0..2).map { targets.forExercise(2L, cycle = it).setCount }
+        assertEquals(listOf(3, 4, 4), firstSets)
+        assertEquals(listOf(3, 4, 4), secondSets)
+    }
+
+    @Test
+    fun `The session limit withholds added sets but never removes the starting ones`() {
+        val plan = twoDayPlan(exercises = listOf(chestPress(1L), chestPress(2L), chestPress(3L)))
+
+        val targets =
+            generator(plan, parameters(cycleCount = 3, baseSetCount = 3, setsAddedPerCycle = 1))
+
+        assertTrue(targets.all { it.setCount == 3 }, "Nine chest sets to start, already past 8.")
+    }
+
+    @Test
+    fun `A muscle only assisting counts toward the session's limit at half a set`() {
+        val assisting =
+            chestPress(2L).copy(primaryMuscles = listOf(Muscle.Triceps), secondaryMuscles = chest)
+        val plan = twoDayPlan(exercises = listOf(chestPress(1L), assisting))
+
+        val targets =
+            generator(plan, parameters(cycleCount = 3, baseSetCount = 4, setsAddedPerCycle = 1))
+
+        // Four chest sets and four halves make six. A round adds one press set and half a set from
+        // the assisting lift's own, reaching seven and a half, so a second press set would pass 8.
+        assertEquals(5, targets.forExercise(1L, cycle = 2).setCount)
     }
 
     @Test
@@ -118,18 +180,18 @@ class TargetGeneratorTest {
     }
 
     @Test
-    fun `A high-cost lift grows at half the rate`() {
+    fun `A high-cost lift grows at half the rate, and reaches the same cap later`() {
         val targets =
             generator(
                 twoDayPlan(exercises = listOf(bench(), deadlift())),
-                parameters(cycleCount = 5),
+                parameters(cycleCount = 6, setsAddedPerCycle = 1),
             )
 
-        val deadliftSets = (0..4).map { targets.forExercise(DEADLIFT_ID, cycle = it).setCount }
-        val benchSets = (0..4).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+        val deadliftSets = (0..5).map { targets.forExercise(DEADLIFT_ID, cycle = it).setCount }
+        val benchSets = (0..5).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
 
-        assertEquals(listOf(3, 3, 4, 4, 5), deadliftSets)
-        assertEquals(listOf(3, 4, 5, 6, 7), benchSets)
+        assertEquals(listOf(3, 3, 4, 4, 5, 5), deadliftSets)
+        assertEquals(listOf(3, 4, 5, 5, 5, 5), benchSets)
     }
 
     @Test
@@ -276,6 +338,18 @@ class TargetGeneratorTest {
                 ),
         )
 
+    private fun chestPress(id: Long) =
+        RoutineExerciseItem(
+            id,
+            "Press $id",
+            "Chest",
+            ExerciseType.Weight,
+            ExerciseRole.SecondaryCompound,
+            primaryMuscles = chest,
+        )
+
+    private val chest = listOf(Muscle.Chest)
+
     private fun curl() =
         RoutineExerciseItem(CURL_ID, "Curl", "Biceps", ExerciseType.Weight, ExerciseRole.Isolation)
 
@@ -298,7 +372,11 @@ class TargetGeneratorTest {
 
     @Test
     fun `The last cycle of a block is a deload, and only that one`() {
-        val targets = generator(twoDayPlan(), parameters(cycleCount = 6, mesocycle = Mesocycle(3)))
+        val targets =
+            generator(
+                twoDayPlan(),
+                parameters(cycleCount = 6, mesocycle = Mesocycle(3), setsAddedPerCycle = 1),
+            )
 
         val setsByCycle = (0..5).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
 
@@ -341,11 +419,22 @@ class TargetGeneratorTest {
     }
 
     @Test
-    fun `A plan with no deloads is one block, ramping its whole length`() {
-        val targets = generator(twoDayPlan(), parameters(cycleCount = 4))
+    fun `A plan with no deloads is one block, its ramp capped however long it runs`() {
+        val targets = generator(twoDayPlan(), parameters(cycleCount = 12, setsAddedPerCycle = 1))
 
-        val setsByCycle = (0..3).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+        assertEquals(5, targets.forExercise(BENCH_ID, cycle = 11).setCount)
+    }
 
-        assertEquals(listOf(3, 4, 5, 6), setsByCycle)
+    @Test
+    fun `A deload halves the capped count`() {
+        val targets =
+            generator(
+                twoDayPlan(),
+                parameters(cycleCount = 5, mesocycle = Mesocycle(5), setsAddedPerCycle = 3),
+            )
+
+        val setsByCycle = (0..4).map { targets.forExercise(BENCH_ID, cycle = it).setCount }
+
+        assertEquals(listOf(3, 5, 5, 5, 3), setsByCycle)
     }
 }

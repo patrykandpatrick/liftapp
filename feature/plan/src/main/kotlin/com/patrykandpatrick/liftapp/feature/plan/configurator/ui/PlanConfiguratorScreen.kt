@@ -184,22 +184,39 @@ private fun Content(
             modifier = Modifier.fillMaxWidth(),
         ) { _, sets ->
             SegmentedButton(
-                text = stringResource(R.string.training_plan_sets_added_option, sets),
+                text =
+                    if (sets == 0) {
+                        stringResource(R.string.training_plan_sets_added_none)
+                    } else {
+                        stringResource(R.string.training_plan_sets_added_option, sets)
+                    },
                 onClick = { onAction(Action.SetSetsAddedPerCycle(sets)) },
                 selected = sets == state.setsAddedPerCycle,
                 showIcon = false,
             )
         }
 
-        PlanVolumeWarnings(state.volumeCheck, Modifier.fillMaxWidth())
+        PlanVolumeWarnings(
+            check = state.volumeCheck,
+            modifier = Modifier.fillMaxWidth(),
+            addsSets = state.setsAddedPerCycle > 0,
+        )
 
         InfoCard(
             text =
                 LocalMarkupProcessor.current.toAnnotatedString(
-                    stringResource(
-                        R.string.training_plan_generation_info,
-                        state.startingRir.value.toString(),
-                    )
+                    if (state.setsAddedPerCycle > 0) {
+                        stringResource(
+                            R.string.training_plan_generation_info_ramp,
+                            state.startingRir.value.toString(),
+                            GenerationParameters.MAX_SETS_ADDED_PER_BLOCK,
+                        )
+                    } else {
+                        stringResource(
+                            R.string.training_plan_generation_info,
+                            state.startingRir.value.toString(),
+                        )
+                    }
                 )
         )
 

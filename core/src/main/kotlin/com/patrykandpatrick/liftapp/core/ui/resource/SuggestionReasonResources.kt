@@ -41,6 +41,8 @@ fun SuggestionReason.prettyString(massUnit: MassUnit, mainMuscle: Muscle?): Stri
             } else {
                 stringResource(R.string.load_suggestion_hold, achievedReps, maxReps, reps(maxReps))
             }
+        is SuggestionReason.SetsAdded ->
+            pluralStringResource(R.plurals.load_suggestion_sets_added, sets, sets)
         is SuggestionReason.BackOff ->
             if (harderThanAsked) {
                 stringResource(

@@ -1,9 +1,12 @@
 package com.patrykandpatrick.liftapp.domain.progression
 
 import com.patrykandpatrick.liftapp.domain.exercise.ExerciseType
+import com.patrykandpatrick.liftapp.domain.plan.ActivePlan
 import com.patrykandpatrick.liftapp.domain.plan.GetActivePlanUseCase
+import com.patrykandpatrick.liftapp.domain.plan.Plan
 import com.patrykandpatrick.liftapp.domain.plan.PlanSchedule
 import com.patrykandpatrick.liftapp.domain.preference.PreferenceRepository
+import com.patrykandpatrick.liftapp.domain.target.GetExerciseTargetsContract
 import com.patrykandpatrick.liftapp.domain.target.SetTarget
 import com.patrykandpatrick.liftapp.domain.unit.MassUnit
 import com.patrykandpatrick.liftapp.domain.workout.Workout
@@ -20,6 +23,10 @@ import kotlinx.coroutines.flow.first
  *
  * Only a workout still in progress gets advice, and only for exercises with a weight to set. The
  * history stops at the workout's start, so logging its sets never moves the advice given for them.
+ *
+ * Where the active plan asks more sets of an exercise on the workout's day than on the same day a
+ * cycle earlier, a load that would have gone up holds. The day is read off the calendar, so a
+ * workout of a routine other than the day's finds no targets for its exercises and is not held.
  */
 class GetLoadAdviceUseCase
 @Inject
@@ -27,14 +34,18 @@ constructor(
     private val suggestLoad: SuggestLoadUseCase,
     private val getRecentSessions: GetRecentSessionsContract,
     private val getActivePlan: GetActivePlanUseCase,
+    private val getExerciseTargets: GetExerciseTargetsContract,
     private val preferenceRepository: PreferenceRepository,
 ) {
     suspend operator fun invoke(workout: Workout): Map<Long, Map<Int, LoadAdvice>> {
         if (workout.isCompleted) return emptyMap()
 
         val massUnit = preferenceRepository.massUnit.get().first()
-        val isDeload = deloadCalendar()
-        val isDeloadWeek = isDeload(workout.startDate.toLocalDate())
+        val activePlan = getActivePlan().first()
+        val isDeload = deloadCalendar(activePlan)
+        val workoutDate = workout.startDate.toLocalDate()
+        val isDeloadWeek = isDeload(workoutDate)
+        val addedSets = addedSetsByExercise(activePlan, workoutDate)
 
         return workout.exercises
             .filter { exercise -> exercise.exerciseType in LOADED_TYPES }
@@ -56,7 +67,15 @@ constructor(
                 val advice =
                     exercise.goal.setTargets
                         .mapIndexedNotNull { index, target ->
-                            adviceFor(exercise, index, target, history, massUnit, isDeloadWeek)
+                            adviceFor(
+                                    exercise = exercise,
+                                    index = index,
+                                    target = target,
+                                    history = history,
+                                    massUnit = massUnit,
+                                    isDeloadWeek = isDeloadWeek,
+                                    addedSets = addedSets[exercise.id] ?: 0,
+                                )
                                 ?.withVolumeToCut(exercise, workout)
                                 ?.let { index to it }
                         }
@@ -73,6 +92,7 @@ constructor(
         history: List<ExerciseSession>,
         massUnit: MassUnit,
         isDeloadWeek: Boolean,
+        addedSets: Int,
     ): LoadAdvice? {
         val percent = target.loadPercent
         val policy = exercise.progressionPolicy
@@ -90,6 +110,7 @@ constructor(
                     loadIncrement = exercise.loadIncrement,
                     massUnit = massUnit,
                     isDeloadWeek = isDeloadWeek,
+                    addedSets = addedSets,
                 )
                     ?: LoadAdvice.OneMoreSession.takeIf {
                         suggestLoad.isOneSessionShort(history, policy)
@@ -121,18 +142,42 @@ constructor(
     }
 
     /** Placed on the active plan's calendar. With no active plan, no week is a deload. */
-    private suspend fun deloadCalendar(): (LocalDate) -> Boolean {
-        val (activePlan, plan) = getActivePlan().first() ?: return { false }
-        val schedule =
-            PlanSchedule(
-                startDate = activePlan.startDate,
-                itemCount = plan.items.size,
-                cycleCount = activePlan.cycleCount,
-            )
+    private fun deloadCalendar(active: Pair<ActivePlan, Plan>?): (LocalDate) -> Boolean {
+        val (activePlan, plan) = active ?: return { false }
+        val schedule = schedule(activePlan, plan)
         return { date ->
             schedule.positionOf(date)?.let { activePlan.mesocycle.isDeload(it.cycleIndex) } == true
         }
     }
+
+    /** Sets the plan adds on [date]'s day over the same day a cycle earlier, by exercise ID. */
+    private suspend fun addedSetsByExercise(
+        active: Pair<ActivePlan, Plan>?,
+        date: LocalDate,
+    ): Map<Long, Int> {
+        val (activePlan, plan) = active ?: return emptyMap()
+        val position = schedule(activePlan, plan).positionOf(date) ?: return emptyMap()
+        if (position.cycleIndex == 0) return emptyMap()
+        suspend fun setCounts(cycleIndex: Int): Map<Long, Int> =
+            getExerciseTargets
+                .getTargets(activePlan.planID, cycleIndex, position.itemOrderIndex)
+                .first()
+                .associate { it.exerciseID to it.setCount }
+        val before = setCounts(position.cycleIndex - 1)
+        return setCounts(position.cycleIndex)
+            .mapNotNull { (exerciseID, sets) ->
+                val added = sets - (before[exerciseID] ?: return@mapNotNull null)
+                (exerciseID to added).takeIf { added > 0 }
+            }
+            .toMap()
+    }
+
+    private fun schedule(activePlan: ActivePlan, plan: Plan) =
+        PlanSchedule(
+            startDate = activePlan.startDate,
+            itemCount = plan.items.size,
+            cycleCount = activePlan.cycleCount,
+        )
 
     private companion object {
         val LOADED_TYPES = setOf(ExerciseType.Weight, ExerciseType.Calisthenics)

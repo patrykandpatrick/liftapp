@@ -14,9 +14,16 @@ import com.patrykandpatrick.liftapp.domain.target.CheckPlanVolumeUseCase
 import com.patrykandpatrick.liftapp.domain.target.MusclePeak
 import com.patrykandpatrick.liftapp.domain.target.PlanVolumeCheck
 
-/** What a plan asks too much or too little of. Warns, never blocks. */
+/**
+ * What a plan asks too much or too little of. Warns, never blocks. [addsSets] says the plan ramps
+ * its sets, which makes adding fewer a way to bring the heaviest week down.
+ */
 @Composable
-fun PlanVolumeWarnings(check: PlanVolumeCheck, modifier: Modifier = Modifier) {
+fun PlanVolumeWarnings(
+    check: PlanVolumeCheck,
+    modifier: Modifier = Modifier,
+    addsSets: Boolean = false,
+) {
     if (check.isEmpty) return
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
@@ -24,7 +31,11 @@ fun PlanVolumeWarnings(check: PlanVolumeCheck, modifier: Modifier = Modifier) {
             InfoCard(
                 text =
                     stringResource(
-                        R.string.training_plan_volume_warning,
+                        if (addsSets) {
+                            R.string.training_plan_volume_warning_ramp
+                        } else {
+                            R.string.training_plan_volume_warning
+                        },
                         check.overloadedMuscles.toPrettyString(),
                     )
             )

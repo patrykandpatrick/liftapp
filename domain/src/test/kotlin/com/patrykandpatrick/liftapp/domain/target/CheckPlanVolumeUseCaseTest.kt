@@ -19,12 +19,12 @@ class CheckPlanVolumeUseCaseTest {
 
     @Test
     fun `A ramp that takes a muscle past twenty sets a week is reported at its peak`() {
-        // Three chest exercises, a seven-day cycle: 9 sets in the first week, 9 more each cycle.
-        val plan = weeklyPlan(listOf(press(1), press(2), press(3)))
+        // One press every day: 3 sets, then 5 at the cap, which is 35 a week.
+        val plan = weeklyPlan(listOf(press(1)), restDays = 0)
 
         val result = check(plan, parameters(cycleCount = 3, setsAddedPerCycle = 3))
 
-        assertEquals(listOf(MusclePeak(Muscle.Chest, 27)), result.overloadedMuscles)
+        assertEquals(listOf(MusclePeak(Muscle.Chest, 35)), result.overloadedMuscles)
     }
 
     @Test
@@ -118,12 +118,12 @@ class CheckPlanVolumeUseCaseTest {
 
     @Test
     fun `A plan with no deloads is checked at its last cycle without writing the rest`() {
-        val plan = weeklyPlan(listOf(press(1), press(2), press(3)))
+        val plan = weeklyPlan(listOf(press(1)), restDays = 0)
         val parameters = parameters(cycleCount = 400, setsAddedPerCycle = 1)
 
         val result = check(plan, parameters)
 
-        assertEquals(MusclePeak(Muscle.Chest, 3 * (3 + 399)), result.overloadedMuscles.single())
+        assertEquals(MusclePeak(Muscle.Chest, 7 * (3 + 2)), result.overloadedMuscles.single())
         assertEquals(
             check.check(plan, TargetGenerator()(plan, parameters)),
             result,
