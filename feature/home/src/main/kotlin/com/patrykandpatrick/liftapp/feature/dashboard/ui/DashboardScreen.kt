@@ -37,11 +37,9 @@ import com.patrykandpatrick.liftapp.core.preview.PreviewTheme
 import com.patrykandpatrick.liftapp.core.ui.ListSectionTitleDefaults
 import com.patrykandpatrick.liftapp.core.ui.TopAppBar
 import com.patrykandpatrick.liftapp.domain.model.Loadable
-import com.patrykandpatrick.liftapp.domain.unit.MassUnit
 import com.patrykandpatrick.liftapp.domain.workout.Workout
 import com.patrykandpatrick.liftapp.feature.dashboard.model.Action
 import com.patrykandpatrick.liftapp.feature.dashboard.model.DashboardState
-import com.patrykandpatrick.liftapp.feature.dashboard.model.DashboardStatistics
 import com.patrykandpatrick.liftapp.feature.dashboard.model.PlanScheduleItem
 import com.patrykandpatrick.liftapp.feature.dashboard.model.WorkoutTarget
 import com.patrykandpatrick.liftapp.feature.home.ui.DeleteWorkoutDialog
@@ -56,7 +54,6 @@ import com.patrykandpatrick.liftapp.ui.icons.Dumbbell
 import com.patrykandpatrick.liftapp.ui.icons.LiftAppIcons
 import java.time.DayOfWeek
 import java.time.LocalDate
-import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun DashboardScreen(
@@ -195,6 +192,22 @@ private fun Content(
             )
         }
 
+        if (state.statistics.records.isNotEmpty()) {
+            item(key = "records") {
+                RecordsCard(
+                    records = state.statistics.records,
+                    onAction = onAction,
+                    modifier =
+                        Modifier.animateItem()
+                            .padding(
+                                top = 24.dp,
+                                start = contentHorizontal,
+                                end = contentHorizontal,
+                            ),
+                )
+            }
+        }
+
         item(key = "schedule") {
             ListSectionTitle(title = stringResource(R.string.dashboard_section_schedule))
             DaysOfWeek(
@@ -217,6 +230,37 @@ private fun Content(
                         end = contentHorizontal,
                     ),
             )
+            state.statistics.blockProgress?.let { progress ->
+                BlockProgressCard(
+                    progress = progress,
+                    modifier =
+                        Modifier.padding(
+                            top = 12.dp,
+                            start = contentHorizontal,
+                            end = contentHorizontal,
+                        ),
+                )
+            }
+        }
+
+        item(key = "progress_title") {
+            ListSectionTitle(title = stringResource(R.string.dashboard_section_progress))
+        }
+
+        state.statistics.consistency?.let { consistency ->
+            item(key = "consistency") {
+                ConsistencyCard(
+                    consistency = consistency,
+                    onAction = onAction,
+                    modifier =
+                        Modifier.animateItem()
+                            .padding(
+                                start = contentHorizontal,
+                                end = contentHorizontal,
+                                bottom = 12.dp,
+                            ),
+                )
+            }
         }
 
         item(key = "muscle_volume") {
@@ -225,12 +269,39 @@ private fun Content(
                 onAction = onAction,
                 modifier =
                     Modifier.animateItem()
-                        .padding(
-                            top = 32.dp,
-                            start = contentHorizontal,
-                            end = contentHorizontal,
-                        ),
+                        .padding(start = contentHorizontal, end = contentHorizontal),
             )
+        }
+
+        if (state.statistics.strengthTrends.isNotEmpty()) {
+            item(key = "strength") {
+                StrengthCard(
+                    trends = state.statistics.strengthTrends,
+                    onAction = onAction,
+                    modifier =
+                        Modifier.animateItem()
+                            .padding(
+                                top = 12.dp,
+                                start = contentHorizontal,
+                                end = contentHorizontal,
+                            ),
+                )
+            }
+        }
+
+        if (state.statistics.weeklySets.isNotEmpty()) {
+            item(key = "weekly_sets") {
+                WeeklySetsCard(
+                    weeks = state.statistics.weeklySets,
+                    modifier =
+                        Modifier.animateItem()
+                            .padding(
+                                top = 12.dp,
+                                start = contentHorizontal,
+                                end = contentHorizontal,
+                            ),
+                )
+            }
         }
 
         item(key = "shortcuts") {
@@ -374,14 +445,7 @@ private fun DashboardScreenPreview() {
 private fun getPreviewDashboardState(): DashboardState {
     val today = LocalDate.now()
     return DashboardState(
-        statistics =
-            DashboardStatistics(
-                volume = 12_480.0,
-                volumeUnit = MassUnit.Kilograms,
-                reps = 412,
-                workouts = 4,
-                timeExercised = 226.minutes,
-            ),
+        statistics = PreviewDashboardStatistics,
         muscleVolume = PreviewMuscleVolume,
         dayItems = DashboardViewModel.getWeekDays(today, DayOfWeek.MONDAY),
         selectedDate = today,

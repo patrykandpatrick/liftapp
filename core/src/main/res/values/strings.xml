@@ -367,6 +367,40 @@
     <string name="dashboard_statistics_reps">Reps</string>
     <string name="dashboard_statistics_workouts">Workouts</string>
     <string name="dashboard_statistics_time_exercised">Time exercised</string>
+    <!-- Follows the workout count: "3 of 4". -->
+    <string name="dashboard_statistics_of_planned">of %1$d</string>
+    <!-- Example: "Compared with last week up to Friday" -->
+    <string name="dashboard_statistics_compared">Compared with last week up to %1$s</string>
+    <string name="dashboard_statistics_no_change_yet">Changes show after your first workout this week</string>
+    <string name="dashboard_section_progress">Progress</string>
+    <string name="dashboard_record_one_rep_max">Estimated 1RM</string>
+    <string name="dashboard_record_heaviest">Heaviest set</string>
+    <string name="dashboard_streak_target_plan">Every week hit its planned workouts</string>
+    <string name="dashboard_streak_target_any">Trained every week</string>
+    <string name="dashboard_streak_starts">Your streak starts this week</string>
+    <string name="dashboard_streak_new">Start a new streak</string>
+    <!-- Example: "2 of 4 workouts done this week" -->
+    <string name="dashboard_streak_progress">%1$d of %2$d workouts done this week</string>
+    <!-- Example: "52 workouts in 16 weeks · 3.3 a week" -->
+    <string name="dashboard_consistency_average">%1$s · %2$s a week</string>
+    <string name="dashboard_consistency_less">Less</string>
+    <string name="dashboard_consistency_more">More</string>
+    <string name="dashboard_block_week">Week %1$d of %2$d</string>
+    <string name="dashboard_block_cycle">Cycle %1$d of %2$d</string>
+    <string name="dashboard_block_deload_week">Deload week</string>
+    <string name="dashboard_block_deload_cycle">Deload cycle</string>
+    <string name="dashboard_block_deload_in_week">Deload in week %1$d</string>
+    <string name="dashboard_block_deload_in_cycle">Deload in cycle %1$d</string>
+    <string name="dashboard_block_deload_hint">Lighter loads now — changes against last week are hidden</string>
+    <!-- Example: "11 of 20" sessions -->
+    <string name="dashboard_block_sessions">%1$d of %2$d</string>
+    <string name="dashboard_block_none_missed">No sessions missed</string>
+    <string name="dashboard_strength_title">Strength</string>
+    <string name="dashboard_strength_subtitle">Estimated 1RM over %1$d weeks</string>
+    <string name="dashboard_sets_title">Sets per week</string>
+    <string name="dashboard_sets_subtitle">Completed sets over %1$d weeks</string>
+    <string name="dashboard_sets_this_week">this week</string>
+    <string name="dashboard_sets_now">Now</string>
     <string name="dashboard_workout_date_pattern">E, d MMM</string>
     <string name="dashboard_active_workout_date_title"><![CDATA[Started on <b><color-surface-variant>%s</color-surface-variant></b>]]></string>
     <string name="dashboard_completed_workout_date_title"><![CDATA[Completed on <b><color-surface-variant>%s</color-surface-variant></b>]]></string>

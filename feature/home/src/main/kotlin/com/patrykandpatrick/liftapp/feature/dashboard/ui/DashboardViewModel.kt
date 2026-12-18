@@ -81,9 +81,10 @@ constructor(
      * and a muscle trained on Sunday would drop out of the picture overnight.
      */
     private val statisticsAndVolume =
-        currentDateFlow().flatMapLatest { currentDate ->
+        combine(currentDateFlow(), getActivePlanUseCase(), ::Pair).flatMapLatest {
+            (currentDate, activePlan) ->
             combine(
-                getDashboardStatisticsUseCase(currentDate),
+                getDashboardStatisticsUseCase(currentDate, activePlan),
                 getMuscleVolumeUseCase(DateInterval.RollingDays(DAYS_IN_WEEK)),
                 ::Pair,
             )

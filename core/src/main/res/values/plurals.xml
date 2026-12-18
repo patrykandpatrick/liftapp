@@ -48,4 +48,32 @@
         <item quantity="one">%d exercise</item>
         <item quantity="other">%d exercises</item>
     </plurals>
+    <plurals name="dashboard_statistics_planned_left">
+        <item quantity="one">%d planned left</item>
+        <item quantity="other">%d planned left</item>
+    </plurals>
+    <plurals name="dashboard_records_title">
+        <item quantity="one">New record</item>
+        <item quantity="other">%d new records</item>
+    </plurals>
+    <plurals name="dashboard_records_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="dashboard_streak_weeks">
+        <item quantity="one">%d-week streak</item>
+        <item quantity="other">%d-week streak</item>
+    </plurals>
+    <plurals name="dashboard_streak_best">
+        <item quantity="one">Your best is %d week</item>
+        <item quantity="other">Your best is %d weeks</item>
+    </plurals>
+    <plurals name="dashboard_consistency_workouts">
+        <item quantity="one">%1$d workout in %2$d weeks</item>
+        <item quantity="other">%1$d workouts in %2$d weeks</item>
+    </plurals>
+    <plurals name="dashboard_block_missed">
+        <item quantity="one">%d session missed</item>
+        <item quantity="other">%d sessions missed</item>
+    </plurals>
 </resources>
